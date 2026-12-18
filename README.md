@@ -102,108 +102,49 @@ hseek explain --out ./studio.html
 
 ## 🚀 Quick Start
 
-### 1. Installation, Testing with npx & Lifecycle
+### 1. Install From Git
 
-HyperSeek provides two identical CLI binary aliases: `hyperseek` and `hseek`. You can test it directly from the Git source (for AI Committee reviewers), run it ephemerally with `npx`, or install it globally across macOS, Linux, and Windows.
+Requirements: Git and Node.js 18 or later. HyperSeek has no runtime dependencies; npm is not required.
 
----
+Clone the repository, then run the CLI from the project you want to search:
 
-#### 📥 AI Committee & Reviewer Setup (From Git Source)
-
-> **Note for Reviewers:** Prior to public npm registry publication, committee members and reviewers can clone and run HyperSeek directly from Git. **Zero dependencies to install** — HyperSeek runs on 100% native Node.js ESM builtins.
-
-**Prerequisites:** Node.js $\ge$ 18.0.0 (check with `node -v`).
-
-##### 1. Clone the Repository
 ```bash
-git clone https://github.com/Sunarmik/hyperseek.git
-cd hyperseek
+git clone https://github.com/Sunarmik/hyperseek.git "$HOME/hyperseek"
+cd /path/to/your/project
+node "$HOME/hyperseek/bin/hyperseek.mjs" search "authentication session" --json
 ```
 
-##### 2. Run Instantly (No Global Installation Required)
-You can run HyperSeek immediately without modifying your system environment:
-* **macOS / Linux / Windows:**
-  ```bash
-  # Direct Node invocation:
-  node bin/hyperseek.mjs search "BM25F scoring"
-  node bin/hyperseek.mjs search "tokenizer" --json
+On Windows PowerShell, use the same commands with `cd C:\path\to\your\project`. Use the absolute path to the cloned
+`bin/hyperseek.mjs` if you chose a different directory.
 
-  # Or using npx within the cloned repo:
-  npx . search "BM25F scoring"
-  npx . stats
-  ```
+On macOS or Linux, optionally add the `hseek` and `hyperseek` commands to your current shell:
 
-##### 3. Install Globally (Run `hseek` from any folder on your machine)
-To make `hseek` and `hyperseek` accessible from any terminal window and in any repository:
-
-* **macOS & Linux (Terminal / bash / zsh):**
-  ```bash
-  npm install -g .
-  # (Use `sudo npm install -g .` only if your global npm directory requires elevated permissions)
-  ```
-
-* **Windows (PowerShell / Command Prompt):**
-  ```powershell
-  npm install -g .
-  ```
-
-Verify that the CLI is active:
-* **macOS / Linux:**
-  ```bash
-  which hseek hyperseek
-  hseek --version
-  ```
-* **Windows (PowerShell):**
-  ```powershell
-  Get-Command hseek, hyperseek
-  hseek --version
-  ```
-
-##### 4. Test on Any Existing Codebase
-Navigate to any repository or folder on your computer to test HyperSeek's search and agent orientation:
 ```bash
-# Navigate to any target project:
-cd /path/to/any-project        # (Windows: cd C:\path\to\any-project)
-
-# Fast conceptual search (< 20ms):
-hseek search "authentication session cache"
-
-# Structured agent JSON with token coverage (match_ratio):
-hseek search "database migration" --json
-
-# Trace inbound/outbound references:
-hseek refs src/index.js
-
-# Bootstrap agent rules & skills into the repo:
-hseek init
+mkdir -p "$HOME/.local/bin"
+ln -s "$HOME/hyperseek/bin/hyperseek.mjs" "$HOME/.local/bin/hseek"
+ln -s "$HOME/hyperseek/bin/hyperseek.mjs" "$HOME/.local/bin/hyperseek"
+export PATH="$HOME/.local/bin:$PATH"
+hseek --version
 ```
 
-##### 5. Uninstall After Review
-To cleanly remove the global CLI when finished:
+Add the `export PATH` line to your shell configuration to make it permanent. Remove the symlinks and clone to uninstall.
+
+Agents can use the same CLI and request machine-readable results with `--json`:
+
 ```bash
-npm uninstall -g hyperseek
+node "$HOME/hyperseek/bin/hyperseek.mjs" search "database migration" --json --limit 5
+node "$HOME/hyperseek/bin/hyperseek.mjs" refs src/index.js --json
 ```
 
----
+Run `node "$HOME/hyperseek/bin/hyperseek.mjs" init` from a target project only when you want to configure it: `init`
+creates an index, installs agent skills, and creates or updates agent instruction files in that project.
 
-#### 🌐 Registry Installation (Post-Release)
-
-Once published to the npm registry:
-```bash
-# Zero-install ephemeral execution via npx:
-npx hyperseek search "authentication session refresh"
-
-# Global CLI installation from npm:
-npm install -g hyperseek
-
-# Upgrade to latest:
-npm install -g hyperseek@latest
-```
+After publication to npm, `npx hyperseek` and `npm install -g hyperseek` will also be available.
 
 ### 2. Essential Commands
 ```bash
 # 1. Autonomous onboarding wizard: auto-detects topology (Monorepo, Microservices, Wiki),
-#    pre-injects hyperseek.config.json, installs 5 agent skills in .agents/skills/,
+#    pre-injects hyperseek.config.json, installs agent skills in .agents/skills/,
 #    configures dedicated navigator agent, and injects orientation instructions:
 hyperseek init
 
@@ -247,8 +188,8 @@ hyperseek explain src/engine.mjs
 ```
 
 > **`init` vs `index`:** `init` executes the full autonomous onboarding wizard — detects workspace topology,
-> pre-injects tailored config (`hyperseek.config.json`), installs the 5 modular AI skills into `.agents/skills/`,
-> configures `hyperseek-navigator.md`, and configures `AGENTS.md` / `CLAUDE.md` / `.cursorrules`. `index` only rebuilds
+> pre-injects tailored config (`hyperseek.config.json`), installs modular AI skills into `.agents/skills/`,
+> configures `hyperseek-navigator.md`, `AGENTS.md`, Cursor rules, and Copilot instructions. `index` only rebuilds
 > `hyperseek.json` incrementally using SHA-1 content hashing to skip unchanged files. Neither is
 > required before `hyperseek search` — search auto-builds an in-memory index on the fly if
 > `hyperseek.json` doesn't exist yet.
@@ -388,7 +329,7 @@ for (const { score, entry } of results) {
 HyperSeek utilizes the native Node.js test runner (`node:test` + `node:assert/strict`) with **zero external testing dependencies**:
 
 ```bash
-# Run the complete test suite (367 test cases across 25 test suites)
+# Run the complete test suite
 npm test
 ```
 

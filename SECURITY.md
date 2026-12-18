@@ -107,5 +107,5 @@ and by the adversarial tests in `test/domain-security.test.mjs` and `test/resili
 
 If you discover a security vulnerability in HyperSeek:
 - Please do not disclose the vulnerability in a public issue or pull request.
-- Use GitHub private vulnerability reporting when available, or contact the maintainer privately.
+- Use GitHub private vulnerability reporting when available, or email [sunarmikdas15@gmail.com](mailto:sunarmikdas15@gmail.com).
 - Include reproduction steps and the affected version so the issue can be investigated.

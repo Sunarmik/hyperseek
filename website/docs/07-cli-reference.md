@@ -7,19 +7,17 @@ slug: /cli-reference
 
 # CLI Command Reference
 
-HyperSeek provides two CLI binary aliases: `hyperseek` and `hseek`. Both point to [`bin/hyperseek.mjs`](file:///Users/Sunarmik/hyperseek/bin/hyperseek.mjs).
+HyperSeek provides two CLI binary aliases: `hyperseek` and `hseek`. Both point to [`bin/hyperseek.mjs`](https://github.com/Sunarmik/hyperseek/blob/main/bin/hyperseek.mjs).
 
 ---
 
-## Installation, Testing with npx & Package Lifecycle
+## Installation
 
-HyperSeek requires **Node.js $\ge$ 18.0.0** and has **zero runtime dependencies**. You can test it directly from the Git repository (ideal for AI Committee reviewers prior to npm publishing), run it ephemerally with `npx`, or install it globally across macOS, Linux, and Windows.
+HyperSeek requires **Node.js $\ge$ 18.0.0** and has **zero runtime dependencies**. It runs directly from a Git clone without npm.
 
 ---
 
-### 📥 AI Committee & Reviewer Setup (From Git Source)
-
-> **Note for Reviewers:** Prior to public npm registry publication, committee members and reviewers can clone and run HyperSeek directly from Git. **Zero dependencies to install** — HyperSeek runs on 100% native Node.js ESM builtins.
+### Install From Git
 
 #### 1. Clone the Repository
 ```bash

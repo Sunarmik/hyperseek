@@ -41,6 +41,14 @@
   "engines": {
     "node": ">=18.0.0"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sunarmik/hyperseek.git"
+  },
+  "homepage": "https://github.com/Sunarmik/hyperseek#readme",
+  "bugs": {
+    "url": "https://github.com/Sunarmik/hyperseek/issues"
+  },
   "author": "Sunarmik Das",
   "license": "MIT"
 }

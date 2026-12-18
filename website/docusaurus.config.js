@@ -5,7 +5,7 @@
 const config = {
   title: 'HyperSeek',
   tagline: 'Ultra-fast zero-dependency semantic search & knowledge graph engine for codebases — Created by Sunarmik Das',
-  favicon: 'img/favicon.ico',
+  favicon: 'img/favicon.svg',
 
   url: 'https://hyperseek.js.org',
   baseUrl: '/',
