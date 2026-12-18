@@ -1,0 +1,6 @@
+$ hseek symbols
+[exit 1]
+--- stdout
+
+--- stderr
+❌ Please specify a file path. Example: hseek symbols src/engine.mjs

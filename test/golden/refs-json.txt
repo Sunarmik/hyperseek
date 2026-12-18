@@ -1,0 +1,12 @@
+$ hseek refs billing/invoice.js --json
+[exit 0]
+--- stdout
+{
+  "file": "billing/invoice.js",
+  "references": [
+    "utils/crypto.js"
+  ],
+  "referenced_by": []
+}
+
+--- stderr

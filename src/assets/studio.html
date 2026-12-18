@@ -1,0 +1,3069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>__TITLE__</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111726;
+      --surface-elevated: #172033;
+      --surface-hover: #1e293b;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-accent: #38bdf8;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-subtle: #64748b;
+      
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.12);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.12);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --rose: #fb7185;
+      
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.4);
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-elevated: #f1f5f9;
+      --surface-hover: #e2e8f0;
+      --border: #e2e8f0;
+      --border-accent: #0284c7;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #94a3b8;
+      
+      --cyan: #0284c7;
+      --cyan-soft: rgba(2, 132, 199, 0.08);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.08);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.08);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.08);
+      
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      line-height: 1.5;
+    }
+
+    /* Top Navigation Header */
+    header.studio-header {
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 20px;
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      text-transform: uppercase;
+    }
+    .scope-tag {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--surface-elevated);
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+    .stats-pills {
+      display: flex;
+      gap: 6px;
+    }
+    .stat-pill {
+      font-size: 0.72rem;
+      color: var(--text-subtle);
+      background: var(--surface-elevated);
+      padding: 2px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .header-center { flex: 1; max-width: 480px; margin: 0 20px; }
+    .search-box {
+      position: relative;
+      width: 100%;
+    }
+    .search-box input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px 36px 6px 12px;
+      font-size: 0.85rem;
+      color: var(--text);
+      outline: none;
+      transition: all 0.2s;
+    }
+    .search-box input:focus {
+      border-color: var(--border-accent);
+      box-shadow: 0 0 0 3px var(--cyan-soft);
+    }
+    .search-shortcut {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      color: var(--text-subtle);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .perspective-nav {
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      gap: 2px;
+    }
+    .perspective-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 6px 13px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .perspective-btn:hover { color: var(--text); }
+    .perspective-btn.active {
+      background: var(--surface-elevated);
+      color: var(--cyan);
+      box-shadow: var(--shadow-sm);
+    }
+    .theme-btn {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-md);
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Workspace Layout */
+    .studio-workspace {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 56px);
+      overflow: hidden;
+    }
+
+    /* Left Sidebar: Subsystem Explorer */
+    aside.subsystem-rail {
+      width: 280px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .rail-header {
+      padding: 14px 16px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .subsystem-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .subsystem-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      border-radius: var(--radius-sm);
+    }
+    .subsystem-group-header {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      user-select: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .subsystem-group-header:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+    .subsystem-group-header .chevron {
+      font-size: 0.65rem;
+      color: var(--text-subtle);
+      transition: transform 0.2s ease;
+      width: 12px;
+      text-align: center;
+    }
+    .subsystem-group.collapsed .chevron {
+      transform: rotate(-90deg);
+    }
+    .subsystem-group.collapsed .subsystem-group-body {
+      display: none;
+    }
+    .subsystem-group-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 12px;
+      margin-left: 6px;
+      border-left: 1px solid var(--border);
+    }
+    .subsystem-group-header .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .subsystem-group-header .count-badge {
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      color: var(--text-subtle);
+      background: var(--surface-elevated);
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: auto;
+    }
+
+    .module-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .module-item:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+    .module-item.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      font-weight: 600;
+    }
+    .module-item .name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+    }
+    .module-item .file-name {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .module-item .badge-count {
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface-elevated);
+      color: var(--text-subtle);
+    }
+
+    /* Main Stage */
+    main.main-stage {
+      flex: 1;
+      background: var(--bg);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* View: 🔄 Execution Flow (Default) */
+    .flow-view-container {
+      padding: 28px 36px;
+      max-width: 960px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .scenario-picker {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .scenario-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .scenario-card:hover {
+      border-color: var(--border-accent);
+      background: var(--surface-hover);
+    }
+    .scenario-card.active {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      box-shadow: var(--shadow-sm);
+    }
+    .scenario-card .icon-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .scenario-card.active .icon-title { color: var(--cyan); }
+    .scenario-card .desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Flow Stepper Banner */
+    .flow-header-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .flow-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .flow-title-row h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .flow-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .flow-btn {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .flow-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .flow-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    /* Visual Ribbon of Steps */
+    .steps-ribbon {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .ribbon-step-pill {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .ribbon-step-pill:hover {
+      border-color: var(--cyan);
+      color: var(--text);
+    }
+    .ribbon-step-pill.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .ribbon-step-pill .num {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+    }
+    .ribbon-step-pill.active .num {
+      background: var(--cyan);
+      color: #000;
+    }
+    .ribbon-divider {
+      color: var(--text-subtle);
+      font-size: 0.75rem;
+    }
+
+    /* Active Step Focus Card */
+    .active-step-card {
+      background: var(--surface);
+      border: 1px solid var(--cyan);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 0 20px var(--cyan-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .step-badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .step-indicator-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--cyan);
+      text-transform: uppercase;
+    }
+    .step-symbol-link {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--purple);
+      background: var(--purple-soft);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--purple);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .step-symbol-link:hover { text-decoration: underline; }
+    .active-step-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .active-step-action {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .io-contract-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 6px;
+    }
+    .io-contract-box {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    .io-contract-box .label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .io-contract-box.input .label { color: var(--amber); }
+    .io-contract-box.output .label { color: var(--emerald); }
+    .io-contract-box .value {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    /* View: 🌐 Architecture & Network Graph */
+    .graph-view-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      padding: 16px 20px;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .graph-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 16px;
+      flex-shrink: 0;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .graph-sub-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px 14px;
+      flex-shrink: 0;
+      gap: 12px;
+      overflow-x: auto;
+    }
+    .graph-breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .graph-breadcrumbs .crumb {
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: color 0.15s;
+    }
+    .graph-breadcrumbs .crumb:hover, .graph-breadcrumbs .crumb.active {
+      color: var(--cyan);
+    }
+    .graph-breadcrumbs .crumb-sep {
+      color: var(--text-subtle);
+    }
+    .btn-zoom-out {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--cyan);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      cursor: pointer;
+      margin-left: 6px;
+      transition: all 0.15s;
+    }
+    .btn-zoom-out:hover {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+    }
+    .subsystem-filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .filter-pill:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+    .filter-pill.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .node-expand-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .node-expand-toggle-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+      border-color: var(--border-accent);
+    }
+    .graph-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.75rem;
+      color: var(--text-subtle);
+      white-space: nowrap;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .graph-canvas-wrap {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      min-height: 520px;
+      overflow: auto;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      position: relative;
+    }
+    svg#studio-graph-canvas {
+      display: block;
+      width: 100%;
+      min-height: 520px;
+    }
+    .graph-node {
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .graph-node rect.node-bg {
+      fill: var(--surface);
+      stroke: var(--border);
+      stroke-width: 1.5;
+      rx: 8;
+      transition: all 0.2s ease;
+    }
+    .graph-node:hover rect.node-bg {
+      stroke: var(--cyan);
+      fill: var(--surface-hover);
+      filter: drop-shadow(0 0 8px var(--cyan-soft));
+    }
+    .graph-node.active rect.node-bg {
+      stroke: var(--cyan);
+      stroke-width: 2.5;
+      fill: var(--cyan-soft);
+      filter: drop-shadow(0 0 12px var(--cyan-soft));
+    }
+    .graph-node.expanded rect.node-bg {
+      stroke: var(--cyan);
+      stroke-width: 2;
+      filter: drop-shadow(0 4px 16px rgba(0,0,0,0.25));
+    }
+    .graph-macro-card {
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .graph-macro-card rect.macro-bg {
+      fill: var(--surface);
+      stroke: var(--border);
+      stroke-width: 1.5;
+      rx: 12;
+      transition: all 0.2s ease;
+    }
+    .graph-macro-card:hover rect.macro-bg {
+      stroke: var(--cyan);
+      fill: var(--surface-hover);
+      filter: drop-shadow(0 0 14px var(--cyan-soft));
+    }
+    .graph-macro-card.active rect.macro-bg {
+      stroke: var(--cyan);
+      stroke-width: 2.5;
+      fill: var(--cyan-soft);
+    }
+    .graph-edge {
+      fill: none;
+      stroke: var(--border);
+      stroke-width: 1.5;
+      opacity: 0.45;
+      transition: all 0.2s ease;
+    }
+    .graph-edge:hover {
+      opacity: 1;
+      stroke-width: 2.2;
+    }
+    .graph-edge.highlight-in {
+      stroke: var(--cyan);
+      stroke-width: 2.2;
+      opacity: 1;
+    }
+    .graph-edge.highlight-out {
+      stroke: var(--emerald);
+      stroke-width: 2.2;
+      opacity: 1;
+    }
+    .inner-sym-pill {
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .inner-sym-pill:hover rect {
+      stroke: var(--cyan);
+      fill: var(--surface-hover);
+    }
+    .node-expand-btn {
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .node-expand-btn:hover rect {
+      stroke: var(--cyan);
+      fill: var(--surface-hover);
+    }
+    .macro-drill-btn {
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .macro-drill-btn:hover rect {
+      stroke: var(--cyan);
+      fill: var(--cyan-soft);
+    }
+
+    /* SVG Data Flow Pipeline Diagram */
+    .pipeline-flow-canvas-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 14px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+    }
+    svg#pipeline-flow-canvas {
+      width: 100%;
+      min-width: 720px;
+      height: 130px;
+      display: block;
+    }
+    @keyframes flowPulse {
+      0% { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .flow-edge-line {
+      stroke: var(--cyan);
+      stroke-width: 2;
+      stroke-dasharray: 6 4;
+      animation: flowPulse 1.2s linear infinite;
+    }
+    .flow-node-step {
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .flow-node-step circle {
+      fill: var(--surface-elevated);
+      stroke: var(--border);
+      stroke-width: 2;
+      transition: all 0.2s ease;
+    }
+    .flow-node-step:hover circle {
+      stroke: var(--cyan);
+      fill: var(--surface-hover);
+    }
+    .flow-node-step.active circle {
+      stroke: var(--cyan);
+      fill: var(--cyan-soft);
+      stroke-width: 3;
+      filter: drop-shadow(0 0 10px var(--cyan));
+    }
+    .flow-node-step text.step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      fill: var(--text);
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .flow-node-step.active text.step-num {
+      fill: var(--cyan);
+    }
+    .flow-node-step text.step-label {
+      font-size: 11px;
+      font-weight: 600;
+      fill: var(--text-muted);
+      text-anchor: middle;
+    }
+    .flow-node-step.active text.step-label {
+      fill: var(--text);
+      font-weight: 700;
+    }
+    .flow-node-step text.step-symbol {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      fill: var(--purple);
+      text-anchor: middle;
+    }
+
+    /* View: 📦 Subsystems & Modules (Deep Dive) */
+    .modules-view-container {
+      padding: 28px 36px;
+      max-width: 960px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .module-hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .module-hero-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+    .module-hero-title h2 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--text);
+      font-family: var(--font-mono);
+      margin-bottom: 4px;
+    }
+    .module-badges {
+      display: flex;
+      gap: 8px;
+    }
+    .module-plain-desc {
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .callouts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .callout-box {
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .callout-box.analogy {
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald);
+    }
+    .callout-box.analogy .label { color: var(--emerald); }
+    .callout-box.why {
+      background: var(--amber-soft);
+      border: 1px solid var(--amber);
+    }
+    .callout-box.why .label { color: var(--amber); }
+    .callout-box .label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .callout-box .text {
+      font-size: 0.85rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .symbols-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 28px 0 14px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .symbols-grid-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .symbol-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.15s;
+    }
+    .symbol-card:hover {
+      border-color: var(--cyan);
+      background: var(--surface-hover);
+    }
+    .symbol-card code {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--purple);
+      font-weight: 600;
+    }
+    .symbol-card .kind-tag {
+      font-size: 0.7rem;
+      color: var(--text-subtle);
+      background: var(--surface-elevated);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* Right Rail: Universal Context Inspector */
+    aside.inspector-rail {
+      width: 330px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow-y: auto;
+      padding: 20px;
+      gap: 20px;
+    }
+    .inspector-top {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    .inspector-top .eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .inspector-top h3 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text);
+      word-break: break-all;
+      font-family: var(--font-mono);
+    }
+    .inspector-top .file-path {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .inspector-section h4 {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-subtle);
+      margin-bottom: 8px;
+    }
+    .inspector-pills-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .inspector-pill {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.15s;
+    }
+    .inspector-pill:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .domain-badge-card {
+      background: var(--purple-soft);
+      border: 1px solid var(--purple);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 0.82rem;
+    }
+    .domain-badge-card b {
+      color: var(--purple);
+      display: block;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body data-theme="dark">
+
+  <!-- Header -->
+  <header class="studio-header">
+    <div class="header-left">
+      <div class="brand-logo">
+        <span>⚡ HyperSeek Studio</span>
+        <span class="brand-badge">Workbench</span>
+      </div>
+      <div class="scope-tag" id="header-scope-display">src/</div>
+      <div class="stats-pills">
+        <span class="stat-pill" id="stat-files">12 Modules</span>
+        <span class="stat-pill" id="stat-symbols">90 Symbols</span>
+        <span class="stat-pill" id="stat-pipelines">4 Pipelines</span>
+      </div>
+    </div>
+
+    <div class="header-center">
+      <div class="search-box">
+        <input type="text" id="studio-search" placeholder="Search architecture, pipelines, or symbols... (⌘K)" />
+        <span class="search-shortcut">⌘K</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="perspective-nav">
+        <button class="perspective-btn active" id="btn-nav-graph" data-view="graph">
+          <span>🌐</span> Architecture Graph
+        </button>
+        <button class="perspective-btn" id="btn-view-pipelines" data-view="flow">
+          <span>⚡</span> Data Flow Pipelines
+        </button>
+        <button class="perspective-btn" id="btn-nav-modules" data-view="modules">
+          <span>📦</span> Modules Deep Dive
+        </button>
+      </div>
+      <button class="theme-btn" id="btn-theme" title="Toggle Theme">☀️</button>
+    </div>
+  </header>
+
+  <!-- Workspace -->
+  <div class="studio-workspace">
+
+    <!-- Left Rail: Subsystems & Modules Explorer -->
+    <aside class="subsystem-rail">
+      <div class="rail-header">
+        <span>Architectural Subsystems</span>
+        <span id="modules-count-pill" style="font-family:var(--font-mono);">12 files</span>
+      </div>
+      <div class="subsystem-list" id="subsystem-explorer-list">
+        <!-- Rendered dynamically -->
+      </div>
+    </aside>
+
+    <!-- Main Stage Canvas -->
+    <main class="main-stage" id="main-stage">
+
+      <!-- View 1: 🌐 Network & Architecture Graph (Default) -->
+      <div class="graph-view-container" id="view-graph-container">
+        <div class="graph-toolbar">
+          <div style="font-weight:700; font-size:0.9rem; display:flex; align-items:center; gap:8px;">
+            <span>🌐</span> Architecture & Dependency Network
+          </div>
+          <div class="perspective-nav">
+            <button class="perspective-btn" id="btn-graph-subsystems">📁 Subsystems</button>
+            <button class="perspective-btn active" id="btn-graph-modules">📄 File Modules</button>
+            <button class="perspective-btn" id="btn-graph-symbols">⚡ Function & Symbol Logic</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button class="node-expand-toggle-btn" id="btn-toggle-all-nodes" title="Expand or collapse all nodes">⤢ Expand All Nodes</button>
+            <div class="graph-legend" id="graph-legend">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Subsystem Filter & Breadcrumbs Sub-bar -->
+        <div class="graph-sub-toolbar" id="graph-sub-toolbar">
+          <div class="graph-breadcrumbs" id="graph-breadcrumbs">
+            <span class="crumb active" id="crumb-root">🌐 System</span>
+            <span class="crumb-sep">›</span>
+            <span class="crumb" id="crumb-scope">Workspace</span>
+            <button class="btn-zoom-out" id="btn-graph-zoom-out" style="display:none;" title="Zoom out to subsystems">‹ Zoom Out</button>
+          </div>
+          <div class="subsystem-filter-pills" id="subsystem-filter-pills">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <div class="graph-canvas-wrap" id="graph-canvas-wrap">
+          <svg id="studio-graph-canvas">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--border)" />
+              </marker>
+              <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--cyan)" />
+              </marker>
+              <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--emerald)" />
+              </marker>
+            </defs>
+          </svg>
+        </div>
+      </div>
+
+      <!-- View 2: ⚡ Data Flow Pipelines -->
+      <div class="flow-view-container" id="view-pipelines-container" style="display:none;">
+        <!-- Scenario Cards -->
+        <div class="scenario-picker" id="scenario-tabs-grid">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Flow Header -->
+        <div class="flow-header-card">
+          <div class="flow-title-row">
+            <h2 id="pipeline-title">Execution Pipeline</h2>
+            <div class="flow-controls">
+              <button class="flow-btn" id="btn-prev-step">◀ Prev</button>
+              <span id="step-counter" style="font-size:0.8rem; font-family:var(--font-mono); padding:0 4px;">Step 1 of 7</span>
+              <button class="flow-btn" id="btn-next-step">Next ▶</button>
+            </div>
+          </div>
+          <div class="flow-desc" id="pipeline-desc">
+            End-to-end execution pipeline data flow.
+          </div>
+
+          <!-- Interactive SVG Data Flow Diagram -->
+          <div class="pipeline-flow-canvas-wrap">
+            <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-subtle); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+              <span>🌊</span> Interactive Execution Flowchart (Click step to inspect)
+            </div>
+            <svg id="pipeline-flow-canvas">
+              <defs>
+                <marker id="flow-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--cyan)" />
+                </marker>
+              </defs>
+            </svg>
+          </div>
+
+          <!-- Step Progression Ribbon -->
+          <div class="steps-ribbon" id="steps-ribbon-bar">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Active Step Focus Card -->
+        <div class="active-step-card" id="active-step-card">
+          <div class="step-badge-row">
+            <span class="step-indicator-badge" id="step-badge-label">Step 01</span>
+            <span class="step-symbol-link" id="step-symbol-btn" data-select-symbol="">
+              <span>⚡</span> <span id="step-symbol-text">—</span>
+            </span>
+          </div>
+          <div class="active-step-title" id="step-title-display">Step Overview</div>
+          <div class="active-step-action" id="step-action-display">
+            Select an execution step to inspect details.
+          </div>
+
+          <!-- Data Contract (Inputs -> Outputs) -->
+          <div class="io-contract-grid">
+            <div class="io-contract-box input">
+              <div class="label"><span>📥</span> Input Data</div>
+              <div class="value" id="step-input-display">—</div>
+            </div>
+            <div class="io-contract-box output">
+              <div class="label"><span>📤</span> Output Result</div>
+              <div class="value" id="step-output-display">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- View 3: 📦 Subsystems & Modules Deep Dive -->
+      <div class="modules-view-container" id="view-modules-container" style="display:none;">
+        <div class="module-hero-card">
+          <div class="module-hero-header">
+            <div class="module-hero-title">
+              <h2 id="module-hero-name">Module</h2>
+              <div style="font-size:0.8rem; color:var(--text-muted);" id="module-subsystem-label">Subsystem</div>
+            </div>
+            <div class="module-badges">
+              <span class="brand-badge" id="module-layer-badge">L2 Module</span>
+            </div>
+          </div>
+
+          <div class="module-plain-desc" id="module-plain-desc">
+            Select a module to view architectural details.
+          </div>
+
+          <div class="callouts-grid">
+            <div class="callout-box analogy">
+              <div class="label">💡 Real-World Analogy</div>
+              <div class="text" id="module-analogy-text">No real-world analogy recorded.</div>
+            </div>
+            <div class="callout-box why">
+              <div class="label">🎯 Why This Matters</div>
+              <div class="text" id="module-why-text">Select a component to inspect architectural rationale.</div>
+            </div>
+          </div>
+
+          <!-- Symbols Grid -->
+          <div class="symbols-section-header">
+            <span>Declared Symbols & Functions</span>
+            <span id="module-symbols-count" style="font-family:var(--font-mono);">0 symbols</span>
+          </div>
+          <div class="symbols-grid-container" id="module-symbols-grid">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Right Rail: Universal Context Inspector -->
+    <aside class="inspector-rail" id="inspector-rail">
+      <div class="inspector-top">
+        <div class="eyebrow" id="inspect-eyebrow">Context Lens</div>
+        <h3 id="inspect-title">Component Inspector</h3>
+        <div class="file-path" id="inspect-file">—</div>
+      </div>
+
+      <!-- Domain Concept -->
+      <div class="inspector-section" id="inspect-domain-block">
+        <h4>Ubiquitous Language</h4>
+        <div id="inspect-domain-content">
+          <p style="font-size:0.78rem; color:var(--text-dim); margin:0;">Select a component to view domain concepts.</p>
+        </div>
+      </div>
+
+      <!-- Call Hierarchy -->
+      <div class="inspector-section">
+        <h4 id="inspect-inbound-label">Called By (0)</h4>
+        <div class="inspector-pills-list" id="inspect-inbound-list">
+          <!-- Dynamic -->
+        </div>
+      </div>
+
+      <div class="inspector-section">
+        <h4 id="inspect-outbound-label">Invokes (0)</h4>
+        <div class="inspector-pills-list" id="inspect-outbound-list">
+          <!-- Dynamic -->
+        </div>
+      </div>
+
+      <!-- File References -->
+      <div class="inspector-section" id="inspect-file-refs-block">
+        <h4 id="inspect-refs-label">Referenced By Modules (0)</h4>
+        <div class="inspector-pills-list" id="inspect-file-refs-list">
+          <!-- Dynamic -->
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <script>
+    const SEED_MODEL = {
+      version: 1,
+      title: "Architecture Studio",
+      scope: { kind: "folder", target: "", category: null, diff: null },
+      summary: "No architecture data loaded.",
+      layers: [],
+      nodes: [],
+      symbolNodes: [],
+      symbolCalls: [],
+      pipelines: []
+    };
+
+    const MODEL = (() => {
+      try {
+        return __MODEL__;
+      } catch (_) {
+        return SEED_MODEL;
+      }
+    })();
+
+    // Subsystem Icon Mappings
+    const DEFAULT_CATEGORY_ICONS = {
+      src: "📦", api: "🔌", frontend: "💻", ui: "💻", mcp: "🧠", lib: "📚",
+      app: "📱", docs: "📖", doc: "📖", website: "🌐", test: "🧪", tests: "🧪",
+      scripts: "🛠️", root: "📄"
+    };
+
+    function getNodeCategory(node) {
+      if (node && node.category && typeof node.category === "string") {
+        return node.category.toLowerCase();
+      }
+      const file = (node && node.file) || (typeof node === "string" ? node : "");
+      if (!file) return "root";
+      const parts = file.split("/");
+      if (parts.length > 1) {
+        return parts[0].toLowerCase();
+      }
+      return "root";
+    }
+
+    const SUBSYSTEM_CATEGORIES = (() => {
+      const nodes = (MODEL && MODEL.nodes) || [];
+      const catCounts = new Map();
+      nodes.forEach(n => {
+        const cat = getNodeCategory(n);
+        catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
+      });
+
+      const list = [];
+      const palette = ["var(--cyan)", "var(--purple)", "var(--emerald)", "var(--amber)", "#ec4899", "#3b82f6", "#14b8a6", "#8b5cf6", "#64748b"];
+      let colorIdx = 0;
+
+      for (const [cat, count] of catCounts.entries()) {
+        const icon = DEFAULT_CATEGORY_ICONS[cat] || "📁";
+        const isRoot = cat === "root";
+        const meta = {
+          name: isRoot ? "Root Workspace" : `${cat.charAt(0).toUpperCase() + cat.slice(1)} (${cat}/)`,
+          icon,
+          color: palette[(colorIdx++) % palette.length],
+          desc: isRoot ? `Root workspace files (${count} files)` : `Modules residing in the ${cat} subsystem (${count} files)`
+        };
+        list.push({ id: cat, ...meta, count });
+      }
+
+      if (list.length === 0) {
+        list.push({ id: "root", name: "Root Workspace", icon: "📄", color: "#64748b", desc: "Root workspace files (0 files)", count: 0 });
+      }
+      return list;
+    })();
+
+    function getNodeSubsystemInfo(node) {
+      const catId = getNodeCategory(node);
+      return SUBSYSTEM_CATEGORIES.find(c => c.id === catId) || SUBSYSTEM_CATEGORIES[0];
+    }
+
+    // State
+    let currentView = "graph"; // "graph" | "flow" | "modules"
+    let graphLevel = "modules"; // "subsystems" | "modules" | "symbols"
+    let activeSubsystemFilter = SUBSYSTEM_CATEGORIES.some(c => c.id === "src")
+      ? "src"
+      : (SUBSYSTEM_CATEGORIES[0] ? SUBSYSTEM_CATEGORIES[0].id : "all");
+    let expandedRailCategories = new Set([activeSubsystemFilter]);
+    let expandedNodes = new Set();
+    let areAllNodesExpanded = false;
+    let currentPipelineId = MODEL.pipelines && MODEL.pipelines[0] ? MODEL.pipelines[0].id : null;
+    let currentStepIndex = 0;
+    let activeModuleId = MODEL.nodes && MODEL.nodes[0] ? MODEL.nodes[0].id : null;
+    let activeSymbolId = null;
+    let searchQuery = "";
+
+    // Initialize Studio
+    function initStudio() {
+      if (!MODEL) return;
+
+      // Update header badges
+      const statFiles = document.getElementById("stat-files");
+      const statSymbols = document.getElementById("stat-symbols");
+      const statPipelines = document.getElementById("stat-pipelines");
+      if (statFiles) statFiles.textContent = (MODEL.nodes || []).length + " Modules";
+      if (statSymbols) statSymbols.textContent = (MODEL.symbolNodes || []).length + " Symbols";
+      if (statPipelines) statPipelines.textContent = (MODEL.pipelines || []).length + " Pipelines";
+
+      renderSubsystemExplorer();
+      renderScenarioTabs();
+      renderCurrentPipeline();
+      renderModuleDeepDive();
+      renderGraphBreadcrumbsAndPills();
+      updateGraphLegend();
+      setupEvents();
+
+      // Default select
+      if (MODEL.nodes && MODEL.nodes.length > 0) {
+        selectModule(MODEL.nodes[0].id, false);
+      }
+
+      // Initial graph render
+      setTimeout(renderSvgGraph, 30);
+    }
+
+    // 1. Render Left Subsystem Explorer (Collapsible Accordion by Subsystem / Category)
+    function renderSubsystemExplorer() {
+      const container = document.getElementById("subsystem-explorer-list");
+      if (!container) return;
+      container.replaceChildren();
+
+      const nodes = MODEL.nodes || [];
+      const query = (searchQuery || "").toLowerCase();
+
+      SUBSYSTEM_CATEGORIES.forEach(cat => {
+        const catNodes = nodes.filter(n => {
+          if (getNodeCategory(n) !== cat.id) return false;
+          if (!query) return true;
+          return n.file.toLowerCase().includes(query) || (n.symbols || []).some(s => s.toLowerCase().includes(query));
+        });
+
+        if (catNodes.length === 0) return;
+
+        const isExpanded = expandedRailCategories.has(cat.id);
+        const groupEl = document.createElement("div");
+        groupEl.className = "subsystem-group " + (isExpanded ? "" : "collapsed");
+
+        const headerEl = document.createElement("div");
+        headerEl.className = "subsystem-group-header";
+
+        const chevron = document.createElement("span");
+        chevron.className = "chevron";
+        chevron.textContent = isExpanded ? "▼" : "▶";
+
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.style.background = cat.color;
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = cat.name;
+
+        const countBadge = document.createElement("span");
+        countBadge.className = "count-badge";
+        countBadge.textContent = catNodes.length;
+
+        headerEl.replaceChildren(chevron, dot, nameSpan, countBadge);
+
+        headerEl.addEventListener("click", () => {
+          if (expandedRailCategories.has(cat.id)) {
+            expandedRailCategories.delete(cat.id);
+          } else {
+            expandedRailCategories.add(cat.id);
+          }
+          activeSubsystemFilter = cat.id;
+          renderSubsystemExplorer();
+          if (currentView === "graph") {
+            renderGraphBreadcrumbsAndPills();
+            renderSvgGraph();
+          }
+        });
+
+        const bodyEl = document.createElement("div");
+        bodyEl.className = "subsystem-group-body";
+
+        catNodes.forEach(node => {
+          const modEl = document.createElement("div");
+          modEl.className = "module-item " + (node.id === activeModuleId ? "active" : "");
+          modEl.setAttribute("data-select-node", node.id);
+
+          const nameWrap = document.createElement("div");
+          nameWrap.className = "name-wrap";
+
+          const fileName = document.createElement("span");
+          fileName.className = "file-name";
+          fileName.textContent = node.file.split("/").pop();
+          nameWrap.appendChild(fileName);
+
+          const badgeCount = document.createElement("span");
+          badgeCount.className = "badge-count";
+          badgeCount.textContent = (node.symbols || []).length;
+
+          modEl.replaceChildren(nameWrap, badgeCount);
+          bodyEl.appendChild(modEl);
+        });
+
+        groupEl.appendChild(headerEl);
+        groupEl.appendChild(bodyEl);
+        container.appendChild(groupEl);
+      });
+    }
+
+    // Breadcrumbs and Subsystem Filter Pills
+    function renderGraphBreadcrumbsAndPills() {
+      const crumbScope = document.getElementById("crumb-scope");
+      const btnZoomOut = document.getElementById("btn-graph-zoom-out");
+      const pillsContainer = document.getElementById("subsystem-filter-pills");
+      const crumbRoot = document.getElementById("crumb-root");
+
+      if (crumbScope) {
+        if (graphLevel === "subsystems") {
+          crumbScope.textContent = "All Subsystems (Macro Overview)";
+          if (btnZoomOut) btnZoomOut.style.display = "none";
+        } else {
+          const currentCat = SUBSYSTEM_CATEGORIES.find(c => c.id === activeSubsystemFilter);
+          crumbScope.textContent = currentCat ? currentCat.name : activeSubsystemFilter;
+          if (btnZoomOut) btnZoomOut.style.display = "inline-block";
+        }
+      }
+
+      if (crumbRoot) {
+        crumbRoot.onclick = () => {
+          graphLevel = "subsystems";
+          updateGraphLevelButtons();
+          renderGraphBreadcrumbsAndPills();
+          renderSvgGraph();
+        };
+      }
+
+      if (btnZoomOut) {
+        btnZoomOut.onclick = () => {
+          graphLevel = "subsystems";
+          updateGraphLevelButtons();
+          renderGraphBreadcrumbsAndPills();
+          renderSvgGraph();
+        };
+      }
+
+      if (pillsContainer) {
+        pillsContainer.replaceChildren();
+        const allNodes = MODEL.nodes || [];
+
+        // "All" pill
+        const allPill = document.createElement("div");
+        allPill.className = "filter-pill " + (activeSubsystemFilter === "all" ? "active" : "");
+        const allLabel = document.createElement("span");
+        allLabel.textContent = "🌟 All";
+        const allCount = document.createElement("span");
+        allCount.style.fontSize = "0.65rem";
+        allCount.style.opacity = "0.8";
+        allCount.textContent = "(" + allNodes.length + ")";
+        allPill.replaceChildren(allLabel, allCount);
+
+        allPill.addEventListener("click", () => {
+          activeSubsystemFilter = "all";
+          renderGraphBreadcrumbsAndPills();
+          renderSvgGraph();
+        });
+        pillsContainer.appendChild(allPill);
+
+        SUBSYSTEM_CATEGORIES.forEach(cat => {
+          const count = allNodes.filter(n => getNodeCategory(n) === cat.id).length;
+          if (count === 0) return;
+          const pill = document.createElement("div");
+          pill.className = "filter-pill " + (activeSubsystemFilter === cat.id ? "active" : "");
+          const catLabel = document.createElement("span");
+          catLabel.textContent = cat.icon + " " + cat.id;
+          const catCount = document.createElement("span");
+          catCount.style.fontSize = "0.65rem";
+          catCount.style.opacity = "0.8";
+          catCount.textContent = "(" + count + ")";
+          pill.replaceChildren(catLabel, catCount);
+
+          pill.addEventListener("click", () => {
+            activeSubsystemFilter = cat.id;
+            if (graphLevel === "subsystems") graphLevel = "modules";
+            updateGraphLevelButtons();
+            renderGraphBreadcrumbsAndPills();
+            renderSvgGraph();
+          });
+          pillsContainer.appendChild(pill);
+        });
+      }
+    }
+
+    function updateGraphLevelButtons() {
+      const btnSubs = document.getElementById("btn-graph-subsystems");
+      const btnMods = document.getElementById("btn-graph-modules");
+      const btnSyms = document.getElementById("btn-graph-symbols");
+      if (btnSubs) btnSubs.classList.toggle("active", graphLevel === "subsystems");
+      if (btnMods) btnMods.classList.toggle("active", graphLevel === "modules");
+      if (btnSyms) btnSyms.classList.toggle("active", graphLevel === "symbols");
+    }
+
+    // 2. Render Scenario Tabs (Execution Flow)
+    function renderScenarioTabs() {
+      const grid = document.getElementById("scenario-tabs-grid");
+      if (!grid) return;
+      grid.replaceChildren();
+
+      const pipelines = MODEL.pipelines || [];
+      if (pipelines.length === 0) {
+        const emptyCard = document.createElement("div");
+        emptyCard.className = "empty-pipelines-card";
+        emptyCard.style.cssText = "grid-column: 1 / -1; padding: 24px; text-align: center; border: 1px dashed var(--border); border-radius: 8px; color: var(--text-dim);";
+
+        const emptyIcon = document.createElement("div");
+        emptyIcon.style.cssText = "font-size: 24px; margin-bottom: 6px;";
+        emptyIcon.textContent = "⚡";
+
+        const emptyTitle = document.createElement("div");
+        emptyTitle.style.cssText = "font-weight: 600; color: var(--text); font-size: 14px;";
+        emptyTitle.textContent = "No Custom Execution Pipelines Defined";
+
+        const emptyDesc = document.createElement("div");
+        emptyDesc.style.cssText = "font-size: 12px; margin-top: 4px; color: var(--text-dim);";
+        const code1 = document.createElement("code");
+        code1.textContent = "hyperseek-domain.json";
+        const code2 = document.createElement("code");
+        code2.textContent = '"pipelines"';
+        emptyDesc.append("Define end-to-end execution flows in ", code1, " under ", code2, " to visualize call sequences.");
+
+        emptyCard.replaceChildren(emptyIcon, emptyTitle, emptyDesc);
+        grid.replaceChildren(emptyCard);
+        return;
+      }
+      const icons = ["🔍", "⚡", "🏷️", "🧠"];
+      pipelines.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = "scenario-card " + (p.id === currentPipelineId ? "active" : "");
+        card.setAttribute("data-select-pipeline", p.id);
+
+        const iconTitle = document.createElement("div");
+        iconTitle.className = "icon-title";
+
+        const iconSpan = document.createElement("span");
+        iconSpan.textContent = icons[idx] || "⚡";
+
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = (p.name || "").split(" Pipeline")[0];
+
+        iconTitle.replaceChildren(iconSpan, titleSpan);
+
+        const desc = document.createElement("div");
+        desc.className = "desc";
+        desc.textContent = p.steps ? p.steps.length + " execution steps" : "";
+
+        card.replaceChildren(iconTitle, desc);
+        grid.appendChild(card);
+      });
+    }
+
+    // 3. Render Current Pipeline Flow & SVG Flowchart
+    function renderCurrentPipeline() {
+      const pipelines = MODEL.pipelines || [];
+      const headerCard = document.querySelector(".flow-header-card");
+      const activeStepCard = document.getElementById("active-step-card");
+
+      if (pipelines.length === 0) {
+        if (headerCard) headerCard.style.display = "none";
+        if (activeStepCard) activeStepCard.style.display = "none";
+        return;
+      }
+
+      if (headerCard) headerCard.style.display = "block";
+      if (activeStepCard) activeStepCard.style.display = "block";
+
+      const pipe = pipelines.find(p => p.id === currentPipelineId) || pipelines[0];
+      if (!pipe) return;
+
+      const titleEl = document.getElementById("pipeline-title");
+      const descEl = document.getElementById("pipeline-desc");
+      const ribbonEl = document.getElementById("steps-ribbon-bar");
+      const counterEl = document.getElementById("step-counter");
+
+      if (titleEl) titleEl.textContent = pipe.name;
+      if (descEl) descEl.textContent = pipe.description;
+
+      const steps = pipe.steps || [];
+      if (currentStepIndex >= steps.length) currentStepIndex = 0;
+      if (counterEl) counterEl.textContent = 'Step ' + (currentStepIndex + 1) + ' of ' + steps.length;
+
+      // Render Visual SVG Data Flow Diagram
+      renderPipelineSvgFlow();
+
+      // Render Ribbon
+      if (ribbonEl) {
+        ribbonEl.replaceChildren();
+        steps.forEach((st, idx) => {
+          const pill = document.createElement("div");
+          pill.className = "ribbon-step-pill " + (idx === currentStepIndex ? "active" : "");
+          pill.setAttribute("data-select-step", idx);
+          const numSpan = document.createElement("span");
+          numSpan.className = "num";
+          numSpan.textContent = st.step;
+          const labelSpan = document.createElement("span");
+          labelSpan.textContent = st.label;
+          pill.replaceChildren(numSpan, labelSpan);
+          ribbonEl.appendChild(pill);
+          if (idx < steps.length - 1) {
+            const div = document.createElement("span");
+            div.className = "ribbon-divider";
+            div.textContent = "➔";
+            ribbonEl.appendChild(div);
+          }
+        });
+      }
+
+      // Render Active Step Card
+      const step = steps[currentStepIndex];
+      if (step) {
+        const badgeLabel = document.getElementById("step-badge-label");
+        const symbolText = document.getElementById("step-symbol-text");
+        const symbolBtn = document.getElementById("step-symbol-btn");
+        const titleDisplay = document.getElementById("step-title-display");
+        const actionDisplay = document.getElementById("step-action-display");
+        const inputDisplay = document.getElementById("step-input-display");
+        const outputDisplay = document.getElementById("step-output-display");
+
+        if (badgeLabel) badgeLabel.textContent = "Step " + (step.step < 10 ? "0" + step.step : step.step);
+        if (symbolText) symbolText.textContent = step.symbol;
+        if (symbolBtn) symbolBtn.setAttribute("data-select-symbol", step.symbol);
+        if (titleDisplay) titleDisplay.textContent = step.label;
+        if (actionDisplay) actionDisplay.textContent = step.action;
+        if (inputDisplay) inputDisplay.textContent = step.input;
+        if (outputDisplay) outputDisplay.textContent = step.output;
+
+        selectSymbol(step.symbol);
+      }
+    }
+
+    // 4. Render Interactive SVG Data Flow Diagram
+    function renderPipelineSvgFlow() {
+      const svg = document.getElementById("pipeline-flow-canvas");
+      if (!svg) return;
+
+      const pipelines = MODEL.pipelines || [];
+      const pipe = pipelines.find(p => p.id === currentPipelineId) || pipelines[0];
+      if (!pipe || !pipe.steps || pipe.steps.length === 0) return;
+
+      const steps = pipe.steps;
+      const width = svg.clientWidth || 850;
+      const height = 120;
+      svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+
+      const defs = svg.querySelector("defs");
+      svg.replaceChildren();
+      if (defs) svg.appendChild(defs);
+
+      const colWidth = width / (steps.length + 1);
+      const cy = 42;
+
+      // Draw Animated Data Flow Lines
+      for (let i = 0; i < steps.length - 1; i++) {
+        const x1 = (i + 1) * colWidth + 24;
+        const x2 = (i + 2) * colWidth - 24;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", x1);
+        line.setAttribute("y1", cy);
+        line.setAttribute("x2", x2);
+        line.setAttribute("y2", cy);
+        line.setAttribute("class", "flow-edge-line");
+        line.setAttribute("marker-end", "url(#flow-arrow)");
+        svg.appendChild(line);
+      }
+
+      // Draw Step Nodes
+      steps.forEach((st, idx) => {
+        const cx = (idx + 1) * colWidth;
+        const isActive = idx === currentStepIndex;
+
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("class", "flow-node-step " + (isActive ? "active" : ""));
+        g.setAttribute("data-select-step", idx);
+
+        if (isActive) {
+          const pulse = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          pulse.setAttribute("cx", cx);
+          pulse.setAttribute("cy", cy);
+          pulse.setAttribute("r", 28);
+          pulse.setAttribute("fill", "none");
+          pulse.setAttribute("stroke", "var(--cyan)");
+          pulse.setAttribute("stroke-width", "1.5");
+          pulse.setAttribute("opacity", "0.4");
+          g.appendChild(pulse);
+        }
+
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", cx);
+        circle.setAttribute("cy", cy);
+        circle.setAttribute("r", 20);
+        g.appendChild(circle);
+
+        const numText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        numText.setAttribute("x", cx);
+        numText.setAttribute("y", cy);
+        numText.setAttribute("class", "step-num");
+        numText.textContent = st.step < 10 ? "0" + st.step : st.step;
+        g.appendChild(numText);
+
+        const labelText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        labelText.setAttribute("x", cx);
+        labelText.setAttribute("y", cy + 34);
+        labelText.setAttribute("class", "step-label");
+        labelText.textContent = st.label.length > 14 ? st.label.slice(0, 13) + "…" : st.label;
+        g.appendChild(labelText);
+
+        const symText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        symText.setAttribute("x", cx);
+        symText.setAttribute("y", cy + 48);
+        symText.setAttribute("class", "step-symbol");
+        const shortSym = st.symbol.split("::").pop();
+        symText.textContent = shortSym.length > 15 ? shortSym.slice(0, 14) + "…" : shortSym;
+        g.appendChild(symText);
+
+        svg.appendChild(g);
+      });
+    }
+
+    // 5. Render Module Deep Dive View
+    function renderModuleDeepDive() {
+      const node = (MODEL.nodes || []).find(n => n.id === activeModuleId);
+      if (!node) return;
+
+      const heroName = document.getElementById("module-hero-name");
+      const subLabel = document.getElementById("module-subsystem-label");
+      const plainDesc = document.getElementById("module-plain-desc");
+      const analogyText = document.getElementById("module-analogy-text");
+      const whyText = document.getElementById("module-why-text");
+      const symCount = document.getElementById("module-symbols-count");
+      const symGrid = document.getElementById("module-symbols-grid");
+
+      if (heroName) heroName.textContent = node.file;
+      if (subLabel) {
+        subLabel.textContent = node.subsystem || "General";
+      }
+      if (plainDesc) plainDesc.textContent = node.plain;
+      if (analogyText) analogyText.textContent = node.analogy || "Modular architectural component encapsulating subsystem domain logic.";
+      if (whyText) whyText.textContent = node.why || "Core architectural component.";
+      const layerBadge = document.getElementById("module-layer-badge");
+      if (layerBadge) {
+        const layerObj = (MODEL.layers || []).find(l => l.id === node.layer);
+        layerBadge.textContent = layerObj ? `${layerObj.id} — ${layerObj.name}` : (node.layer ? `${node.layer} Module` : "L2 Module");
+      }
+
+      if (symGrid) {
+        symGrid.replaceChildren();
+        const symbols = node.symbols || [];
+        if (symCount) symCount.textContent = symbols.length + " symbols";
+
+        if (symbols.length === 0) {
+          const refsOut = node.refsOut || [];
+          const ext = (node.file.split(".").pop() || "").toLowerCase();
+          const isDoc = ["md", "markdown", "txt", "rst"].includes(ext);
+          const isData = ["json", "yaml", "yml", "toml"].includes(ext);
+
+          const badgeTitle = isDoc
+            ? "📖 Architectural Documentation"
+            : (isData ? "⚙️ Configuration / Data Asset" : "⚡ Procedural Script / Top-Level Module");
+          const badgeDesc = isDoc
+            ? "Specification guide and documentation without declared code symbols."
+            : (isData
+              ? "Structured declarative configuration asset without exported executable functions."
+              : `Executes directly upon invocation without exporting class or function declarations (${refsOut.length} outbound module dependencies).`);
+
+          const emptyCard = document.createElement("div");
+          emptyCard.style.cssText = "grid-column: 1 / -1; padding: 16px; background: var(--surface-elevated); border: 1px dashed var(--border); border-radius: var(--radius-md);";
+
+          const titleDiv = document.createElement("div");
+          titleDiv.style.cssText = "font-weight: 700; color: var(--text); font-size: 0.88rem; margin-bottom: 4px;";
+          titleDiv.textContent = badgeTitle;
+
+          const descDiv = document.createElement("div");
+          descDiv.style.cssText = "font-size: 0.8rem; color: var(--text-muted);";
+          descDiv.textContent = badgeDesc;
+
+          emptyCard.replaceChildren(titleDiv, descDiv);
+
+          if (refsOut.length > 0) {
+            const depsWrap = document.createElement("div");
+            depsWrap.style.cssText = "margin-top: 10px; font-size: 0.76rem; color: var(--text-dim);";
+
+            const depsTitle = document.createElement("div");
+            depsTitle.style.cssText = "font-weight: 600; color: var(--text); margin-bottom: 4px;";
+            depsTitle.textContent = "Outbound Imported Modules:";
+
+            const pillsWrap = document.createElement("div");
+            pillsWrap.style.cssText = "display: flex; flex-wrap: wrap; gap: 6px;";
+
+            refsOut.forEach(r => {
+              const pill = document.createElement("span");
+              pill.style.cssText = "font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;";
+              pill.textContent = r;
+              pillsWrap.appendChild(pill);
+            });
+
+            depsWrap.replaceChildren(depsTitle, pillsWrap);
+            emptyCard.appendChild(depsWrap);
+          }
+
+          symGrid.replaceChildren(emptyCard);
+        } else {
+          symbols.forEach(sym => {
+            const symId = node.file + "::" + sym;
+            const symNode = (MODEL.symbolNodes || []).find(s => s.id === symId);
+            const kind = symNode ? symNode.kind : (sym.startsWith("_") ? "method" : (sym[0] === sym[0].toUpperCase() ? "class" : "function"));
+            const card = document.createElement("div");
+            card.className = "symbol-card";
+            card.setAttribute("data-select-symbol", symId);
+
+            const code = document.createElement("code");
+            code.textContent = sym;
+
+            const kindTag = document.createElement("span");
+            kindTag.className = "kind-tag";
+            kindTag.textContent = kind;
+
+            card.replaceChildren(code, kindTag);
+            symGrid.appendChild(card);
+          });
+        }
+      }
+    }
+
+    // 6. Universal Context Inspector
+    function updateInspector(entity) {
+      const eyebrow = document.getElementById("inspect-eyebrow");
+      const title = document.getElementById("inspect-title");
+      const file = document.getElementById("inspect-file");
+      const domainBlock = document.getElementById("inspect-domain-block");
+      const domainContent = document.getElementById("inspect-domain-content");
+      const inLabel = document.getElementById("inspect-inbound-label");
+      const inList = document.getElementById("inspect-inbound-list");
+      const outLabel = document.getElementById("inspect-outbound-label");
+      const outList = document.getElementById("inspect-outbound-list");
+      const refsBlock = document.getElementById("inspect-file-refs-block");
+
+      if (!entity) return;
+
+      if (entity.isSymbol) {
+        if (eyebrow) eyebrow.textContent = "⚡ " + (entity.kind || "Symbol") + " Inspector";
+        if (title) title.textContent = entity.name;
+        if (file) file.textContent = entity.file;
+
+        const calledBy = entity.calledBy || [];
+        if (inLabel) inLabel.textContent = "Called By (" + calledBy.length + ")";
+        if (inList) {
+          if (calledBy.length) {
+            const pills = calledBy.map(c => {
+              const pill = document.createElement("div");
+              pill.className = "inspector-pill";
+              pill.setAttribute("data-select-symbol", c);
+              const nameSpan = document.createElement("span");
+              nameSpan.textContent = c.split("::").pop();
+              const fileSpan = document.createElement("span");
+              fileSpan.style.cssText = "font-size:0.7rem; color:var(--text-subtle);";
+              fileSpan.textContent = c.split("::")[0].split("/").pop() + " ↗";
+              pill.replaceChildren(nameSpan, fileSpan);
+              return pill;
+            });
+            inList.replaceChildren(...pills);
+          } else {
+            const emptyDiv = document.createElement("div");
+            emptyDiv.style.cssText = "font-size:0.78rem; color:var(--text-subtle);";
+            emptyDiv.textContent = "No callers recorded";
+            inList.replaceChildren(emptyDiv);
+          }
+        }
+
+        const calls = entity.calls || [];
+        if (outLabel) outLabel.textContent = "Invokes (" + calls.length + ")";
+        if (outList) {
+          if (calls.length) {
+            const pills = calls.map(c => {
+              const pill = document.createElement("div");
+              pill.className = "inspector-pill";
+              pill.setAttribute("data-select-symbol", c);
+              const nameSpan = document.createElement("span");
+              nameSpan.textContent = c.split("::").pop();
+              const fileSpan = document.createElement("span");
+              fileSpan.style.cssText = "font-size:0.7rem; color:var(--text-subtle);";
+              fileSpan.textContent = c.split("::")[0].split("/").pop() + " ↘";
+              pill.replaceChildren(nameSpan, fileSpan);
+              return pill;
+            });
+            outList.replaceChildren(...pills);
+          } else {
+            const emptyDiv = document.createElement("div");
+            emptyDiv.style.cssText = "font-size:0.78rem; color:var(--text-subtle);";
+            emptyDiv.textContent = "No calls recorded";
+            outList.replaceChildren(emptyDiv);
+          }
+        }
+
+        if (domainBlock && domainContent) {
+          const matched = (MODEL.domain || []).filter(d => (entity.domain || []).includes(d.entity));
+          if (matched.length > 0) {
+            domainBlock.style.display = "block";
+            const cards = matched.map(d => {
+              const card = document.createElement("div");
+              card.className = "domain-badge-card";
+              const b = document.createElement("b");
+              b.textContent = d.entity;
+              const p = document.createElement("p");
+              p.style.cssText = "font-size:0.78rem; color:var(--text-muted);";
+              p.textContent = d.definition;
+              card.replaceChildren(b, p);
+              return card;
+            });
+            domainContent.replaceChildren(...cards);
+          } else {
+            domainBlock.style.display = "none";
+          }
+        }
+        if (refsBlock) refsBlock.style.display = "none";
+
+      } else if (entity.isNode) {
+        if (eyebrow) eyebrow.textContent = "📦 Module Inspector";
+        if (title) title.textContent = entity.name;
+        if (file) file.textContent = entity.file;
+
+        const refsIn = entity.refsIn || [];
+        if (inLabel) inLabel.textContent = "Inbound References (" + refsIn.length + ")";
+        if (inList) {
+          if (refsIn.length) {
+            const pills = refsIn.map(r => {
+              const pill = document.createElement("div");
+              pill.className = "inspector-pill";
+              pill.setAttribute("data-select-node", r);
+              const nameSpan = document.createElement("span");
+              nameSpan.textContent = r.split("/").pop();
+              const arrowSpan = document.createElement("span");
+              arrowSpan.style.cssText = "font-size:0.7rem; color:var(--text-subtle);";
+              arrowSpan.textContent = " ↗";
+              pill.replaceChildren(nameSpan, arrowSpan);
+              return pill;
+            });
+            inList.replaceChildren(...pills);
+          } else {
+            const emptyDiv = document.createElement("div");
+            emptyDiv.style.cssText = "font-size:0.78rem; color:var(--text-subtle);";
+            emptyDiv.textContent = "No inbound references";
+            inList.replaceChildren(emptyDiv);
+          }
+        }
+
+        const refsOut = entity.refsOut || [];
+        if (outLabel) outLabel.textContent = "Outbound Imports (" + refsOut.length + ")";
+        if (outList) {
+          if (refsOut.length) {
+            const pills = refsOut.map(r => {
+              const pill = document.createElement("div");
+              pill.className = "inspector-pill";
+              pill.setAttribute("data-select-node", r);
+              const nameSpan = document.createElement("span");
+              nameSpan.textContent = r.split("/").pop();
+              const arrowSpan = document.createElement("span");
+              arrowSpan.style.cssText = "font-size:0.7rem; color:var(--text-subtle);";
+              arrowSpan.textContent = " ↘";
+              pill.replaceChildren(nameSpan, arrowSpan);
+              return pill;
+            });
+            outList.replaceChildren(...pills);
+          } else {
+            const emptyDiv = document.createElement("div");
+            emptyDiv.style.cssText = "font-size:0.78rem; color:var(--text-subtle);";
+            emptyDiv.textContent = "No outbound imports";
+            outList.replaceChildren(emptyDiv);
+          }
+        }
+
+        if (domainBlock && domainContent) {
+          const matched = (MODEL.domain || []).filter(d => (entity.domain || []).includes(d.entity));
+          if (matched.length > 0) {
+            domainBlock.style.display = "block";
+            const cards = matched.map(d => {
+              const card = document.createElement("div");
+              card.className = "domain-badge-card";
+              const b = document.createElement("b");
+              b.textContent = d.entity;
+              const p = document.createElement("p");
+              p.style.cssText = "font-size:0.78rem; color:var(--text-muted);";
+              p.textContent = d.definition;
+              card.replaceChildren(b, p);
+              return card;
+            });
+            domainContent.replaceChildren(...cards);
+          } else {
+            domainBlock.style.display = "none";
+          }
+        }
+        if (refsBlock) refsBlock.style.display = "none";
+      }
+    }
+
+    function selectModule(moduleId, autoSwitch = false) {
+      activeModuleId = moduleId;
+      const node = (MODEL.nodes || []).find(n => n.id === moduleId || n.file === moduleId);
+      if (!node) return;
+
+      const cat = getNodeCategory(node);
+      if (activeSubsystemFilter !== "all" && activeSubsystemFilter !== cat) {
+        activeSubsystemFilter = cat;
+        if (graphLevel === "subsystems") graphLevel = "modules";
+        renderGraphBreadcrumbsAndPills();
+      }
+
+      document.querySelectorAll(".module-item").forEach(el => {
+        el.classList.toggle("active", el.getAttribute("data-select-node") === node.id);
+      });
+
+      if (autoSwitch && currentView !== "modules") {
+        switchPerspective("modules");
+      } else if (currentView === "modules") {
+        renderModuleDeepDive();
+      } else if (currentView === "graph" && graphLevel === "modules") {
+        renderSvgGraph();
+      }
+      updateInspector({ isNode: true, ...node });
+    }
+
+    function selectSymbol(symId) {
+      activeSymbolId = symId;
+      const sym = (MODEL.symbolNodes || []).find(s => s.id === symId || s.name === symId);
+      if (!sym) {
+        const parts = symId.split("::");
+        updateInspector({
+          isSymbol: true,
+          name: parts.pop(),
+          file: parts.join("::"),
+          calledBy: [],
+          calls: [],
+          domain: []
+        });
+        return;
+      }
+      const cat = getNodeCategory(sym);
+      if (activeSubsystemFilter !== "all" && activeSubsystemFilter !== cat) {
+        activeSubsystemFilter = cat;
+        renderGraphBreadcrumbsAndPills();
+      }
+      if (currentView === "graph") {
+        renderSvgGraph();
+      }
+      updateInspector({ isSymbol: true, ...sym });
+    }
+
+    // Switch View Perspective
+    function switchPerspective(view) {
+      currentView = view;
+      document.querySelectorAll(".perspective-btn[data-view]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-view") === view);
+      });
+
+      const graphContainer = document.getElementById("view-graph-container");
+      const flowContainer = document.getElementById("view-pipelines-container");
+      const modulesContainer = document.getElementById("view-modules-container");
+
+      if (graphContainer) graphContainer.style.display = view === "graph" ? "flex" : "none";
+      if (flowContainer) flowContainer.style.display = view === "flow" ? "block" : "none";
+      if (modulesContainer) modulesContainer.style.display = view === "modules" ? "block" : "none";
+
+      if (view === "graph") {
+        setTimeout(renderSvgGraph, 20);
+      } else if (view === "flow") {
+        renderCurrentPipeline();
+      } else if (view === "modules") {
+        renderModuleDeepDive();
+      }
+    }
+
+    function updateGraphLegend() {
+      const legend = document.getElementById("graph-legend");
+      if (!legend) return;
+
+      const makeItem = (color, text) => {
+        const item = document.createElement("span");
+        item.className = "legend-item";
+        const dot = document.createElement("span");
+        dot.className = "legend-dot";
+        dot.style.background = color;
+        item.append(dot, " " + text);
+        return item;
+      };
+
+      if (graphLevel === "modules") {
+        const layers = (MODEL && Array.isArray(MODEL.layers) && MODEL.layers.length > 0)
+          ? MODEL.layers
+          : [
+              { id: "L0", name: "System Mission & Core Paradigms" },
+              { id: "L1", name: "Subsystems & Data Pipelines" },
+              { id: "L2", name: "Architectural Modules & Responsibilities" },
+              { id: "L3", name: "Low-Level Algorithms & Execution Mechanics" }
+            ];
+        const layerColors = { L0: "var(--purple)", L1: "var(--cyan)", L2: "var(--emerald)", L3: "var(--amber)" };
+        legend.replaceChildren(
+          ...layers.map(l => makeItem(layerColors[l.id] || "var(--cyan)", `${l.id}: ${l.name}`))
+        );
+      } else {
+        legend.replaceChildren(
+          makeItem("var(--purple)", "Class"),
+          makeItem("var(--cyan)", "Function"),
+          makeItem("var(--emerald)", "Method")
+        );
+      }
+    }
+
+    // 7. Multi-Layer Hierarchical SVG Architecture Graph Renderer
+    function renderSvgGraph() {
+      const svg = document.getElementById("studio-graph-canvas");
+      if (!svg) return;
+
+      const defs = svg.querySelector("defs");
+      svg.replaceChildren();
+      if (defs) svg.appendChild(defs);
+
+      const wrap = document.getElementById("graph-canvas-wrap");
+      const width = (wrap && wrap.clientWidth ? wrap.clientWidth - 20 : 960);
+
+      const nodes = (MODEL && MODEL.nodes) || [];
+      if (nodes.length === 0) return;
+
+      if (graphLevel === "subsystems") {
+        // --- LEVEL 0: Subsystem Clusters (Macro Overview) ---
+        const activeCategories = SUBSYSTEM_CATEGORIES.map(cat => {
+          const catNodes = nodes.filter(n => getNodeCategory(n) === cat.id);
+          const totalSymbols = catNodes.reduce((acc, n) => acc + (n.symbols || []).length, 0);
+          return { ...cat, fileCount: catNodes.length, symbolCount: totalSymbols, nodes: catNodes };
+        }).filter(c => c.fileCount > 0);
+
+        const cardWidth = 260;
+        const cardHeight = 110;
+        const cols = Math.min(3, Math.max(2, Math.floor(width / (cardWidth + 40))));
+        const colGap = Math.max(30, (width - (cols * cardWidth)) / (cols + 1));
+        const rowGap = 40;
+        const positions = {};
+
+        activeCategories.forEach((cat, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const x = colGap + col * (cardWidth + colGap);
+          const y = 40 + row * (cardHeight + rowGap);
+          positions[cat.id] = { x, y, width: cardWidth, height: cardHeight, cat };
+        });
+
+        // Inter-Subsystem Relationships derived dynamically from cross-subsystem references
+        const edgeCounts = new Map();
+        nodes.forEach(n => {
+          const fromCat = getNodeCategory(n);
+          (n.refsOut || []).forEach(ref => {
+            const toCat = getNodeCategory(ref);
+            if (fromCat !== toCat && positions[fromCat] && positions[toCat]) {
+              const key = fromCat + "->" + toCat;
+              edgeCounts.set(key, (edgeCounts.get(key) || 0) + 1);
+            }
+          });
+        });
+        const macroEdges = [];
+        for (const [key, count] of edgeCounts.entries()) {
+          const [from, to] = key.split("->");
+          macroEdges.push({ from, to, label: count + " import" + (count > 1 ? "s" : "") });
+        }
+        if (macroEdges.length === 0) {
+          const subMaxY = Math.max(...Object.values(positions).map(p => p.y + p.height), 150);
+          const emptyText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          emptyText.setAttribute("x", width / 2);
+          emptyText.setAttribute("y", subMaxY + 24);
+          emptyText.setAttribute("text-anchor", "middle");
+          emptyText.setAttribute("fill", "var(--text-subtle)");
+          emptyText.setAttribute("font-size", "12");
+          emptyText.textContent = "No cross-subsystem relationships detected";
+          svg.appendChild(emptyText);
+        }
+
+        macroEdges.forEach(edge => {
+          const fromPos = positions[edge.from];
+          const toPos = positions[edge.to];
+          if (fromPos && toPos) {
+            const startX = fromPos.x + fromPos.width;
+            const startY = fromPos.y + fromPos.height / 2;
+            const endX = toPos.x;
+            const endY = toPos.y + toPos.height / 2;
+            const dx = endX - startX;
+            const cx = startX + dx / 2;
+
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", "M " + startX + " " + startY + " C " + cx + " " + startY + ", " + cx + " " + endY + ", " + endX + " " + endY);
+            path.setAttribute("class", "graph-edge");
+            path.setAttribute("marker-end", "url(#arrow)");
+            svg.appendChild(path);
+          }
+        });
+
+        // Render Macro Cards
+        Object.values(positions).forEach(pos => {
+          const cat = pos.cat;
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          g.setAttribute("class", "graph-macro-card");
+          g.setAttribute("data-select-subsystem", cat.id);
+
+          const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          rect.setAttribute("class", "macro-bg");
+          rect.setAttribute("x", pos.x);
+          rect.setAttribute("y", pos.y);
+          rect.setAttribute("width", pos.width);
+          rect.setAttribute("height", pos.height);
+
+          // Accent bar
+          const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          bar.setAttribute("x", pos.x);
+          bar.setAttribute("y", pos.y);
+          bar.setAttribute("width", 5);
+          bar.setAttribute("height", pos.height);
+          bar.setAttribute("fill", cat.color);
+          bar.setAttribute("rx", "2");
+
+          // Header Text
+          const title = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          title.setAttribute("x", pos.x + 16);
+          title.setAttribute("y", pos.y + 26);
+          title.setAttribute("font-size", "13");
+          title.setAttribute("font-weight", "800");
+          title.setAttribute("fill", "var(--text)");
+          title.textContent = cat.icon + " " + cat.name;
+
+          // Stats Subtitle
+          const stats = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          stats.setAttribute("x", pos.x + 16);
+          stats.setAttribute("y", pos.y + 48);
+          stats.setAttribute("font-size", "11");
+          stats.setAttribute("font-family", "ui-monospace, monospace");
+          stats.setAttribute("fill", "var(--cyan)");
+          stats.textContent = cat.fileCount + " files · " + cat.symbolCount + " symbols";
+
+          // Desc Text
+          const desc = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          desc.setAttribute("x", pos.x + 16);
+          desc.setAttribute("y", pos.y + 70);
+          desc.setAttribute("font-size", "10");
+          desc.setAttribute("fill", "var(--text-muted)");
+          desc.textContent = cat.desc.length > 36 ? cat.desc.slice(0, 35) + "…" : cat.desc;
+
+          // Drill-down button tag
+          const btnG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          btnG.setAttribute("class", "macro-drill-btn");
+          const btnRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          btnRect.setAttribute("x", pos.x + pos.width - 120);
+          btnRect.setAttribute("y", pos.y + pos.height - 28);
+          btnRect.setAttribute("width", 108);
+          btnRect.setAttribute("height", 20);
+          btnRect.setAttribute("rx", "4");
+          btnRect.setAttribute("fill", "var(--surface-elevated)");
+          btnRect.setAttribute("stroke", "var(--border)");
+          const btnText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          btnText.setAttribute("x", pos.x + pos.width - 66);
+          btnText.setAttribute("y", pos.y + pos.height - 14);
+          btnText.setAttribute("font-size", "9.5");
+          btnText.setAttribute("font-weight", "700");
+          btnText.setAttribute("text-anchor", "middle");
+          btnText.setAttribute("fill", "var(--cyan)");
+          btnText.textContent = "⤢ Expand Layer ➔";
+          btnG.appendChild(btnRect);
+          btnG.appendChild(btnText);
+
+          g.appendChild(rect);
+          g.appendChild(bar);
+          g.appendChild(title);
+          g.appendChild(stats);
+          g.appendChild(desc);
+          g.appendChild(btnG);
+          svg.appendChild(g);
+        });
+
+        const totalH = Math.max(540, Math.ceil(activeCategories.length / cols) * (cardHeight + rowGap) + 60);
+        svg.setAttribute("viewBox", "0 0 " + width + " " + totalH);
+        svg.style.height = totalH + "px";
+
+      } else if (graphLevel === "modules") {
+        // --- LEVEL 1: Module Architecture Layer (with In-Place Expandable Nodes) ---
+        const targetNodes = activeSubsystemFilter === "all"
+          ? nodes
+          : nodes.filter(n => getNodeCategory(n) === activeSubsystemFilter);
+
+        const positions = {};
+
+        const distinctSubsystems = [...new Set(targetNodes.map(n => n.subsystem).filter(Boolean))];
+
+        if (distinctSubsystems.length > 1 && distinctSubsystems.length <= 6) {
+          const colWidth = (width - 40) / distinctSubsystems.length;
+
+          distinctSubsystems.forEach((subName, colIdx) => {
+            const colNodes = targetNodes.filter(n => n.subsystem === subName);
+            let curY = 40;
+            const centerX = 20 + colIdx * colWidth + colWidth / 2;
+
+            colNodes.forEach(node => {
+              const isExpanded = expandedNodes.has(node.id);
+              const nodeWidth = isExpanded ? Math.min(240, colWidth - 20) : Math.min(190, colWidth - 20);
+              const symList = (node.symbols || []).slice(0, 5);
+              const nodeHeight = isExpanded ? Math.min(240, 68 + symList.length * 22 + 20) : 48;
+
+              positions[node.id] = {
+                x: centerX,
+                y: curY,
+                width: nodeWidth,
+                height: nodeHeight,
+                node,
+                subsystem: subName
+              };
+
+              // Sequential positioning guarantees ZERO OVERLAP
+              curY += nodeHeight + 20;
+            });
+          });
+
+        } else {
+          // Responsive Multi-Column Grid for Docs, Website, Tests, etc.
+          const cols = Math.max(2, Math.min(4, Math.floor(width / 240)));
+          const colWidth = (width - 40) / cols;
+          const colY = new Array(cols).fill(40);
+
+          targetNodes.forEach((node, idx) => {
+            const col = idx % cols;
+            const centerX = 20 + col * colWidth + colWidth / 2;
+            const isExpanded = expandedNodes.has(node.id);
+            const symList = (node.symbols || []).slice(0, 5);
+            const nodeWidth = isExpanded ? Math.min(240, colWidth - 20) : Math.min(190, colWidth - 20);
+            const nodeHeight = isExpanded ? Math.min(240, 68 + symList.length * 22 + 20) : 48;
+
+            positions[node.id] = {
+              x: centerX,
+              y: colY[col],
+              width: nodeWidth,
+              height: nodeHeight,
+              node,
+              subsystem: getNodeCategory(node)
+            };
+
+            colY[col] += nodeHeight + 20;
+          });
+        }
+
+        // Draw Inter-Module Dependency Edges
+        targetNodes.forEach(n => {
+          const fromPos = positions[n.id];
+          if (!fromPos) return;
+          (n.refsOut || []).forEach(toFile => {
+            const target = targetNodes.find(m => m.file === toFile || m.id === toFile);
+            if (target && positions[target.id]) {
+              const toPos = positions[target.id];
+              const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+              const startX = fromPos.x + fromPos.width / 2;
+              const startY = fromPos.y + 24;
+              const endX = toPos.x - toPos.width / 2;
+              const endY = toPos.y + 24;
+              const dx = endX - startX;
+              const cx = startX + dx / 2;
+
+              path.setAttribute("d", "M " + startX + " " + startY + " C " + cx + " " + startY + ", " + cx + " " + endY + ", " + endX + " " + endY);
+              path.setAttribute("class", "graph-edge");
+              path.setAttribute("data-from", n.id);
+              path.setAttribute("data-to", target.id);
+              path.setAttribute("marker-end", "url(#arrow)");
+              svg.appendChild(path);
+            }
+          });
+        });
+
+        // Render Layered Module Nodes
+        Object.entries(positions).forEach(([id, pos]) => {
+          const n = pos.node;
+          const isSelected = id === activeModuleId;
+          const isExpanded = expandedNodes.has(id);
+          const catInfo = getNodeSubsystemInfo(n);
+
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          g.setAttribute("class", "graph-node " + (isSelected ? "active" : "") + (isExpanded ? " expanded" : ""));
+          g.setAttribute("data-select-node", id);
+
+          const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          rect.setAttribute("class", "node-bg");
+          rect.setAttribute("x", pos.x - pos.width / 2);
+          rect.setAttribute("y", pos.y);
+          rect.setAttribute("width", pos.width);
+          rect.setAttribute("height", pos.height);
+          if (catInfo) rect.setAttribute("stroke", catInfo.color);
+
+          // Left Color Accent
+          const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          bar.setAttribute("x", pos.x - pos.width / 2);
+          bar.setAttribute("y", pos.y);
+          bar.setAttribute("width", 4);
+          bar.setAttribute("height", pos.height);
+          bar.setAttribute("fill", catInfo.color);
+          bar.setAttribute("rx", "2");
+
+          // Header Text: File Name
+          const shortName = n.file.split("/").pop();
+          const title = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          title.setAttribute("x", pos.x - pos.width / 2 + 12);
+          title.setAttribute("y", pos.y + 20);
+          title.setAttribute("font-size", "11");
+          title.setAttribute("font-weight", "700");
+          title.setAttribute("font-family", "ui-monospace, monospace");
+          title.setAttribute("fill", "var(--text)");
+          title.textContent = shortName.length > 18 ? shortName.slice(0, 17) + "…" : shortName;
+
+          // Layer Badge
+          const layerPill = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          const layerRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          layerRect.setAttribute("x", pos.x - pos.width / 2 + 12);
+          layerRect.setAttribute("y", pos.y + 26);
+          layerRect.setAttribute("width", 22);
+          layerRect.setAttribute("height", 14);
+          layerRect.setAttribute("rx", "3");
+          layerRect.setAttribute("fill", "var(--cyan-soft)");
+          const layerText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          layerText.setAttribute("x", pos.x - pos.width / 2 + 23);
+          layerText.setAttribute("y", pos.y + 36);
+          layerText.setAttribute("font-size", "8.5");
+          layerText.setAttribute("font-weight", "700");
+          layerText.setAttribute("text-anchor", "middle");
+          layerText.setAttribute("fill", "var(--cyan)");
+          layerText.textContent = n.layer || "L2";
+          layerPill.appendChild(layerRect);
+          layerPill.appendChild(layerText);
+
+          // Symbols Count Tag
+          const symTag = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          symTag.setAttribute("x", pos.x - pos.width / 2 + 40);
+          symTag.setAttribute("y", pos.y + 37);
+          symTag.setAttribute("font-size", "9");
+          symTag.setAttribute("font-family", "ui-monospace, monospace");
+          symTag.setAttribute("fill", "var(--text-subtle)");
+          symTag.textContent = "⚡ " + (n.symbols || []).length;
+
+          // Expand / Collapse Button
+          const toggleBtn = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          toggleBtn.setAttribute("class", "node-expand-btn");
+          toggleBtn.setAttribute("data-toggle-node", id);
+          const tRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          tRect.setAttribute("x", pos.x + pos.width / 2 - 24);
+          tRect.setAttribute("y", pos.y + 14);
+          tRect.setAttribute("width", 16);
+          tRect.setAttribute("height", 16);
+          tRect.setAttribute("rx", "4");
+          tRect.setAttribute("fill", "var(--surface-elevated)");
+          tRect.setAttribute("stroke", "var(--border)");
+          const tText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          tText.setAttribute("x", pos.x + pos.width / 2 - 16);
+          tText.setAttribute("y", pos.y + 25.5);
+          tText.setAttribute("font-size", "10");
+          tText.setAttribute("font-weight", "700");
+          tText.setAttribute("text-anchor", "middle");
+          tText.setAttribute("fill", "var(--text)");
+          tText.textContent = isExpanded ? "▲" : "+";
+          toggleBtn.appendChild(tRect);
+          toggleBtn.appendChild(tText);
+
+          g.appendChild(rect);
+          g.appendChild(bar);
+          g.appendChild(title);
+          g.appendChild(layerPill);
+          g.appendChild(symTag);
+          g.appendChild(toggleBtn);
+
+          // If Expanded: Render Internal Symbol Layers
+          if (isExpanded) {
+            const divLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            divLine.setAttribute("x1", pos.x - pos.width / 2 + 8);
+            divLine.setAttribute("y1", pos.y + 46);
+            divLine.setAttribute("x2", pos.x + pos.width / 2 - 8);
+            divLine.setAttribute("y2", pos.y + 46);
+            divLine.setAttribute("stroke", "var(--border)");
+            g.appendChild(divLine);
+
+            const roleText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            roleText.setAttribute("x", pos.x - pos.width / 2 + 12);
+            roleText.setAttribute("y", pos.y + 58);
+            roleText.setAttribute("font-size", "8.5");
+            roleText.setAttribute("fill", "var(--text-subtle)");
+            const role = (n.subsystem || "Module").slice(0, 30);
+            roleText.textContent = role;
+            g.appendChild(roleText);
+
+            const symbolsList = (n.symbols || []).slice(0, 5);
+            symbolsList.forEach((sym, sIdx) => {
+              const symY = pos.y + 74 + sIdx * 22;
+              const symG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+              symG.setAttribute("class", "inner-sym-pill");
+              symG.setAttribute("data-select-symbol", n.file + "::" + sym);
+
+              const sRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+              sRect.setAttribute("x", pos.x - pos.width / 2 + 10);
+              sRect.setAttribute("y", symY - 11);
+              sRect.setAttribute("width", pos.width - 20);
+              sRect.setAttribute("height", 18);
+              sRect.setAttribute("rx", "3");
+              sRect.setAttribute("fill", "var(--surface-elevated)");
+              sRect.setAttribute("stroke", "var(--border)");
+
+              const isMth = sym.startsWith("_");
+              const isCls = /^[A-Z]/.test(sym) && !sym.includes("_");
+              const kind = isCls ? "cls" : (isMth ? "mth" : "fn");
+              const kindColor = isCls ? "var(--purple)" : (isMth ? "var(--emerald)" : "var(--cyan)");
+
+              const kText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+              kText.setAttribute("x", pos.x - pos.width / 2 + 16);
+              kText.setAttribute("y", symY + 2);
+              kText.setAttribute("font-size", "8");
+              kText.setAttribute("font-weight", "700");
+              kText.setAttribute("fill", kindColor);
+              kText.textContent = kind;
+
+              const sText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+              sText.setAttribute("x", pos.x - pos.width / 2 + 36);
+              sText.setAttribute("y", symY + 2);
+              sText.setAttribute("font-size", "9.5");
+              sText.setAttribute("font-family", "ui-monospace, monospace");
+              sText.setAttribute("fill", "var(--text)");
+              const truncatedSym = sym.length > 20 ? sym.slice(0, 19) + "…" : sym;
+              sText.textContent = truncatedSym + (isCls ? "" : "()");
+
+              symG.appendChild(sRect);
+              symG.appendChild(kText);
+              symG.appendChild(sText);
+              g.appendChild(symG);
+            });
+
+            if ((n.symbols || []).length > 5) {
+              const moreText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+              moreText.setAttribute("x", pos.x);
+              moreText.setAttribute("y", pos.y + 74 + 5 * 22 + 4);
+              moreText.setAttribute("font-size", "8.5");
+              moreText.setAttribute("font-style", "italic");
+              moreText.setAttribute("text-anchor", "middle");
+              moreText.setAttribute("fill", "var(--cyan)");
+              moreText.textContent = "+ " + ((n.symbols || []).length - 5) + " more symbols (inspect ➔)";
+              g.appendChild(moreText);
+            }
+          }
+
+          // Edge Highlighting on Hover
+          g.addEventListener("mouseenter", () => {
+            document.querySelectorAll(".graph-edge").forEach(edge => {
+              const from = edge.getAttribute("data-from");
+              const to = edge.getAttribute("data-to");
+              if (from === id) {
+                edge.classList.add("highlight-out");
+                edge.setAttribute("marker-end", "url(#arrow-emerald)");
+              } else if (to === id) {
+                edge.classList.add("highlight-in");
+                edge.setAttribute("marker-end", "url(#arrow-cyan)");
+              } else {
+                edge.style.opacity = "0.1";
+              }
+            });
+          });
+          g.addEventListener("mouseleave", () => {
+            document.querySelectorAll(".graph-edge").forEach(edge => {
+              edge.classList.remove("highlight-out", "highlight-in");
+              edge.setAttribute("marker-end", "url(#arrow)");
+              edge.style.opacity = "";
+            });
+          });
+
+          svg.appendChild(g);
+        });
+
+        const maxY = Math.max(...Object.values(positions).map(p => p.y + p.height), 520);
+        svg.setAttribute("viewBox", "0 0 " + width + " " + (maxY + 50));
+        svg.style.height = (maxY + 50) + "px";
+
+      } else {
+        // --- LEVEL 2: Function & Symbol Logic Flow View ---
+        const symbols = MODEL.symbolNodes || [];
+        const calls = MODEL.symbolCalls || [];
+        if (symbols.length === 0) return;
+
+        const targetSymbols = activeSubsystemFilter === "all"
+          ? symbols
+          : symbols.filter(s => (s.subsystem && s.subsystem.toLowerCase() === activeSubsystemFilter.toLowerCase()) || getNodeCategory(s) === activeSubsystemFilter);
+
+        const groupMap = new Map();
+        targetSymbols.forEach(sym => {
+          const groupName = sym.subsystem || (sym.category && sym.category !== "root" ? sym.category : "") || getNodeCategory(sym) || "General";
+          const capitalized = groupName.charAt(0).toUpperCase() + groupName.slice(1);
+          if (!groupMap.has(capitalized)) groupMap.set(capitalized, []);
+          groupMap.get(capitalized).push(sym);
+        });
+
+        const sortedGroups = Array.from(groupMap.entries())
+          .sort((a, b) => b[1].length - a[1].length)
+          .slice(0, 5);
+
+        if (sortedGroups.length === 0) return;
+
+        const stages = sortedGroups.map(([name, symList]) => ({
+          name,
+          symbols: symList.slice(0, 10)
+        }));
+
+        const colWidth = (width - 40) / stages.length;
+        const positions = {};
+
+        stages.forEach((st, colIdx) => {
+          const stSymbols = st.symbols;
+          let curY = 50;
+          const centerX = 20 + colIdx * colWidth + colWidth / 2;
+
+          stSymbols.forEach(sym => {
+            positions[sym.id] = {
+              x: centerX,
+              y: curY,
+              symbol: sym
+            };
+            curY += 46;
+          });
+        });
+
+        // Draw Call Edges
+        calls.forEach(edge => {
+          const fromPos = positions[edge.from];
+          const toPos = positions[edge.to];
+          if (fromPos && toPos) {
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            const dx = toPos.x - fromPos.x;
+            const cx = fromPos.x + dx / 2;
+            path.setAttribute("d", "M " + fromPos.x + " " + fromPos.y + " C " + cx + " " + fromPos.y + ", " + cx + " " + toPos.y + ", " + toPos.x + " " + toPos.y);
+            path.setAttribute("class", "graph-edge");
+            path.setAttribute("data-from", edge.from);
+            path.setAttribute("data-to", edge.to);
+            path.setAttribute("marker-end", "url(#arrow)");
+            svg.appendChild(path);
+          }
+        });
+
+        // Draw Symbol Nodes
+        Object.entries(positions).forEach(([id, pos]) => {
+          const sym = pos.symbol;
+          const isSelected = id === activeSymbolId;
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          g.setAttribute("class", "graph-node symbol-" + sym.kind + " " + (isSelected ? "active" : ""));
+          g.setAttribute("data-select-symbol", id);
+
+          const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          rect.setAttribute("class", "node-bg");
+          rect.setAttribute("x", pos.x - 75);
+          rect.setAttribute("y", pos.y - 15);
+          rect.setAttribute("width", 150);
+          rect.setAttribute("height", 30);
+
+          const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          text.setAttribute("x", pos.x);
+          text.setAttribute("y", pos.y + 4);
+          text.setAttribute("text-anchor", "middle");
+          text.setAttribute("font-size", "10");
+          text.setAttribute("font-family", "ui-monospace, monospace");
+          text.setAttribute("fill", "var(--text)");
+          text.textContent = sym.name + (sym.kind === "function" || sym.kind === "method" ? "()" : "");
+
+          g.addEventListener("mouseenter", () => {
+            document.querySelectorAll(".graph-edge").forEach(edge => {
+              const from = edge.getAttribute("data-from");
+              const to = edge.getAttribute("data-to");
+              if (from === id) {
+                edge.classList.add("highlight-out");
+                edge.setAttribute("marker-end", "url(#arrow-emerald)");
+              } else if (to === id) {
+                edge.classList.add("highlight-in");
+                edge.setAttribute("marker-end", "url(#arrow-cyan)");
+              } else {
+                edge.style.opacity = "0.1";
+              }
+            });
+          });
+          g.addEventListener("mouseleave", () => {
+            document.querySelectorAll(".graph-edge").forEach(edge => {
+              edge.classList.remove("highlight-out", "highlight-in");
+              edge.setAttribute("marker-end", "url(#arrow)");
+              edge.style.opacity = "";
+            });
+          });
+
+          g.appendChild(rect);
+          g.appendChild(text);
+          svg.appendChild(g);
+        });
+
+        const maxY = Math.max(...Object.values(positions).map(p => p.y + 40), 520);
+        svg.setAttribute("viewBox", "0 0 " + width + " " + (maxY + 40));
+        svg.style.height = (maxY + 40) + "px";
+      }
+    }
+
+    // 8. Setup Global Delegated Event Handlers
+    let eventsConfigured = false;
+    function setupEvents() {
+      if (eventsConfigured) return;
+      eventsConfigured = true;
+
+      // Perspective Buttons
+      document.querySelectorAll(".perspective-btn[data-view]").forEach(btn => {
+        btn.addEventListener("click", () => switchPerspective(btn.getAttribute("data-view")));
+      });
+
+      // Pipeline Navigation
+      const btnPrev = document.getElementById("btn-prev-step");
+      const btnNext = document.getElementById("btn-next-step");
+      if (btnPrev) {
+        btnPrev.addEventListener("click", () => {
+          const pipe = (MODEL.pipelines || []).find(p => p.id === currentPipelineId);
+          const steps = (pipe && pipe.steps) || [];
+          if (steps.length > 0) {
+            currentStepIndex = (currentStepIndex - 1 + steps.length) % steps.length;
+            renderCurrentPipeline();
+          }
+        });
+      }
+      if (btnNext) {
+        btnNext.addEventListener("click", () => {
+          const pipe = (MODEL.pipelines || []).find(p => p.id === currentPipelineId);
+          const steps = (pipe && pipe.steps) || [];
+          if (steps.length > 0) {
+            currentStepIndex = (currentStepIndex + 1) % steps.length;
+            renderCurrentPipeline();
+          }
+        });
+      }
+
+      // Graph Level Switchers
+      const btnGraphSubsystems = document.getElementById("btn-graph-subsystems");
+      const btnGraphModules = document.getElementById("btn-graph-modules");
+      const btnGraphSymbols = document.getElementById("btn-graph-symbols");
+      const btnToggleAll = document.getElementById("btn-toggle-all-nodes");
+
+      if (btnGraphSubsystems) {
+        btnGraphSubsystems.addEventListener("click", () => {
+          graphLevel = "subsystems";
+          updateGraphLevelButtons();
+          renderGraphBreadcrumbsAndPills();
+          renderSvgGraph();
+        });
+      }
+      if (btnGraphModules) {
+        btnGraphModules.addEventListener("click", () => {
+          graphLevel = "modules";
+          updateGraphLevelButtons();
+          renderGraphBreadcrumbsAndPills();
+          renderSvgGraph();
+        });
+      }
+      if (btnGraphSymbols) {
+        btnGraphSymbols.addEventListener("click", () => {
+          graphLevel = "symbols";
+          updateGraphLevelButtons();
+          renderGraphBreadcrumbsAndPills();
+          renderSvgGraph();
+        });
+      }
+      if (btnToggleAll) {
+        btnToggleAll.addEventListener("click", () => {
+          areAllNodesExpanded = !areAllNodesExpanded;
+          if (areAllNodesExpanded) {
+            const allNodes = MODEL.nodes || [];
+            allNodes.forEach(n => expandedNodes.add(n.id));
+            btnToggleAll.textContent = "⤡ Collapse All Nodes";
+          } else {
+            expandedNodes.clear();
+            btnToggleAll.textContent = "⤢ Expand All Nodes";
+          }
+          renderSvgGraph();
+        });
+      }
+
+      // Delegated Clicks
+      document.addEventListener("click", (e) => {
+        const toggleTarget = e.target.closest("[data-toggle-node]");
+        if (toggleTarget) {
+          e.stopPropagation();
+          const nodeId = toggleTarget.getAttribute("data-toggle-node");
+          if (expandedNodes.has(nodeId)) {
+            expandedNodes.delete(nodeId);
+          } else {
+            expandedNodes.add(nodeId);
+          }
+          renderSvgGraph();
+          return;
+        }
+
+        const subTarget = e.target.closest("[data-select-subsystem]");
+        if (subTarget) {
+          activeSubsystemFilter = subTarget.getAttribute("data-select-subsystem");
+          graphLevel = "modules";
+          updateGraphLevelButtons();
+          renderGraphBreadcrumbsAndPills();
+          renderSvgGraph();
+          return;
+        }
+
+        const symTarget = e.target.closest("[data-select-symbol]");
+        if (symTarget) {
+          e.stopPropagation();
+          selectSymbol(symTarget.getAttribute("data-select-symbol"));
+          return;
+        }
+
+        const nodeTarget = e.target.closest("[data-select-node]");
+        if (nodeTarget) {
+          const nodeId = nodeTarget.getAttribute("data-select-node");
+          selectModule(nodeId, false);
+          // In graph view, clicking a graph node card toggles its expansion to reveal/hide inner layers
+          if (currentView === "graph" && graphLevel === "modules" && nodeTarget.classList.contains("graph-node")) {
+            if (expandedNodes.has(nodeId)) {
+              expandedNodes.delete(nodeId);
+            } else {
+              expandedNodes.add(nodeId);
+            }
+            renderSvgGraph();
+          }
+          return;
+        }
+
+        const pipeTarget = e.target.closest("[data-select-pipeline]");
+        if (pipeTarget) {
+          currentPipelineId = pipeTarget.getAttribute("data-select-pipeline");
+          currentStepIndex = 0;
+          renderScenarioTabs();
+          renderCurrentPipeline();
+          return;
+        }
+
+        const stepTarget = e.target.closest("[data-select-step]");
+        if (stepTarget) {
+          currentStepIndex = parseInt(stepTarget.getAttribute("data-select-step"), 10);
+          renderCurrentPipeline();
+          return;
+        }
+      });
+
+      // Search Input
+      const searchInput = document.getElementById("studio-search");
+      if (searchInput) {
+        searchInput.addEventListener("input", (e) => {
+          searchQuery = e.target.value.toLowerCase().trim();
+          renderSubsystemExplorer();
+        });
+      }
+
+      // Theme Toggle
+      const themeBtn = document.getElementById("btn-theme");
+      if (themeBtn) {
+        themeBtn.addEventListener("click", () => {
+          const current = document.body.getAttribute("data-theme");
+          const next = current === "dark" ? "light" : "dark";
+          document.body.setAttribute("data-theme", next);
+          themeBtn.textContent = next === "dark" ? "☀️" : "🌙";
+        });
+      }
+
+      // Keyboard Shortcuts
+      window.addEventListener("keydown", (e) => {
+        if (((e.metaKey || e.ctrlKey) && e.key === "k") || e.key === "/") {
+          if (searchInput) {
+            e.preventDefault();
+            searchInput.focus();
+          }
+        } else if (e.key === "Escape") {
+          if (searchInput) {
+            searchInput.value = "";
+            searchQuery = "";
+            renderSubsystemExplorer();
+          }
+        } else if (e.key === "1") {
+          switchPerspective("graph");
+        } else if (e.key === "2") {
+          switchPerspective("flow");
+        } else if (e.key === "3") {
+          switchPerspective("modules");
+        } else if (e.key === "ArrowRight") {
+          if (currentView === "flow" && btnNext) btnNext.click();
+        } else if (e.key === "ArrowLeft") {
+          if (currentView === "flow" && btnPrev) btnPrev.click();
+        }
+      });
+
+      // Responsive Resize Handler
+      window.addEventListener("resize", () => {
+        if (currentView === "graph") {
+          renderSvgGraph();
+        } else if (currentView === "flow") {
+          renderPipelineSvgFlow();
+        }
+      });
+    }
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", initStudio);
+    } else {
+      initStudio();
+    }
+  </script>
+</body>
+</html>

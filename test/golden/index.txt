@@ -1,0 +1,8 @@
+$ hseek index
+[exit 0]
+--- stdout
+🔍 Scanning workspace: <ROOT>...
+✨ Indexed 3 files in <N>ms
+💾 Index saved to: <ROOT>/hyperseek.json
+
+--- stderr

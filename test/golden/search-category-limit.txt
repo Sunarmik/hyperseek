@@ -1,0 +1,16 @@
+$ hseek search token -c auth --limit 1
+[exit 0]
+--- stdout
+
+🔍 Query: "token" | Found 1 results in <N>ms:
+
+📄 auth/login.js
+   Name:     login.js
+   Category: auth
+   Score:    1.50
+   Summary:  Authentication module handling user login, credential verification, and session tokens.
+   Keywords: login, js, auth
+   Updated:  2026-01-01
+
+
+--- stderr

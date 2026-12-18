@@ -1,0 +1,17 @@
+$ hseek search payment
+[exit 0]
+--- stdout
+
+🔍 Query: "payment" | Found 1 results in <N>ms:
+
+📄 billing/invoice.js
+   Name:     invoice.js
+   Category: billing
+   Score:    1.68
+   Summary:  Billing service calculating invoices, sales taxes, and customer payment ledgers.
+   Keywords: invoice, js, billing
+   References (1): utils/crypto.js
+   Updated:  2026-01-01
+
+
+--- stderr

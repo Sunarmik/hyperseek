@@ -1,0 +1,103 @@
+---
+id: bm25f-engine
+title: BM25F Search Engine & Multi-Stage Ranking
+sidebar_label: BM25F Search Engine
+slug: /bm25f-engine
+---
+
+import BM25FCalculator from '@site/src/components/BM25FCalculator';
+
+# BM25F Search Engine & Multi-Stage Ranking
+
+HyperSeek uses an optimized **BM25F (Best Matching 25 with Fields)** algorithm (`src/engine.mjs`) coupled with a **Domain-Driven Retrieval (DDR)** ontology layer (`src/ontology.mjs`) to rank search results across structured fields (path, name, keywords, summary, headings, body, symbols, and domain anchors).
+
+---
+
+## Live BM25F Calculator & Multiplier Playground
+
+Use the interactive calculator below to explore how field weights, term frequencies, document lengths, and feedback multipliers combine to determine document ranks:
+
+<BM25FCalculator />
+
+---
+
+## BM25F Field Weight Distribution
+
+Standard BM25 treats document content as a flat blob of text. In contrast, BM25F weights individual document fields based on their structural authority and normalizes them with field-specific length parameters ($b$):
+
+| Field | Weight ($W_f$) | Length Norm ($b_f$) | Description |
+|---|---|---|---|
+| **Path Tokens** (`_pathTokens`) | **8.0** | 0.3 | Matches in directory paths (`src/engine.mjs`) |
+| **Name Tokens** (`_nameTokens`) | **6.0** | 0.3 | Matches in exact filenames (`engine`) |
+| **Keywords** (`_kwTokens`) | **4.5** | 0.3 | Explicit tags & custom annotated fields (`hseek annotate`) |
+| **Summary** (`_sumTokens`) | **3.5** | 0.5 | Document summary or frontmatter description |
+| **Headings** (`_hdgTokens`) | **3.0** | 0.4 | `#`, `##`, `###` Markdown section headings |
+| **Body Tokens** (`_bodyTokens`) | **1.0** | 0.75 | Main document content / code body |
+
+---
+
+## The Query-Driven Multi-Stage Architecture (v2.0.0)
+
+In HyperSeek v2.0.0, searching operates via a **multi-stage linear candidate scan** instead of building global inverted index posting lists at startup.
+
+```
+search(query)
+  │
+  ├── Stage 1: Candidate Selection & Lexical Filter
+  │   └── Pass 1: Word-Boundary Presence Gate & DF Count
+  │       - Fast word-boundary filter: ` ${nonBodyGate} `.includes(` ${queryToken} `)
+  │       - Computes Document Frequency (DF) across matched candidates
+  │       - Drops non-matching files instantly with zero overhead
+  │
+  ├── Stage 2: Linear BM25F Candidate Scoring & Multipliers
+  │   ├── Pass 2: BM25F Multi-Field Candidate Scoring
+  │   │   - Computes field-normalized composite TF for each matched term:
+  │   │     compositeTf = Σ [ (W_f * tf_f) / (1 - b_f + b_f * (len_f / avg_len_f)) ]
+  │   │   - Calculates Robertson-Spärck Jones IDF:
+  │   │     IDF(q) = ln(1 + (N - df_q + 0.5) / (df_q + 0.5))
+  │   │   - Applies BM25 saturation (k1 = 1.2):
+  │   │     Score(d, q) = IDF(q) * [ (compositeTf * (k1 + 1)) / (k1 + compositeTf) ]
+  │   │
+  │   ├── Pass 3: Phrase, Coordination & Feedback Multipliers
+  │   │   - 1.5x boost for contiguous bi-gram phrase matches
+  │   │   - Coordination discount: finalScore = score * (matched_terms.length / query_tokens.length)
+  │   │   - Feedback multipliers: 1.3x positive / 0.5x negative from hyperseek-feedback.json
+  │   │
+  │   └── Pass 3.5: Domain-Driven Affinity Re-ranking (DDR/ULM)
+  │       - Evaluates query against `hyperseek-domain.json` entities
+  │       - Polysemy Guard: requires ≥ 2 matching words for multi-word business entities
+  │       - 1.50x deterministic affinity boost if candidate contains canonical code anchors
+  │       - 1.25x deterministic affinity boost if candidate contains architectural concepts
+  │
+  └── Stage 3: Zero-Hit Fallback Probe (DDR Rescue)
+      - When Stage 2 produces 0 lexical matches:
+      - If query matches domain entities, probes mapped code anchors directly against symbol index
+      - Rescues tickets, acronyms, or team jargon with zero false negatives
+      - Tags result with `is_fallback: true`
+```
+
+---
+
+## Match Ratio & Term Coverage
+
+Every result returned by HyperSeek includes an explicit `match_ratio` score and `matched_terms` list:
+
+```
+match_ratio = Matched Query Terms / Total Query Terms
+```
+
+If a user searches for `"BM25F scoring algorithm"` and a document matches `"BM25F"` and `"scoring"` but lacks `"algorithm"`, its `match_ratio` will be `0.67`. In interactive detail mode, the CLI clearly displays:
+```
+Match:    67% — partial match (bm25f, scoring)
+```
+
+**Crucially, Domain Affinity Re-ranking (Pass 3.5) boosts document relevance without distorting `match_ratio`**: AI agents receive both the boosted conceptual rank and the precise lexical token coverage.
+
+---
+
+## Disabling Domain Re-ranking & Diagnostics
+
+HyperSeek provides dedicated flags to verify or bypass the domain layer:
+
+- **`--explain-ontology`**: Outputs step-by-step diagnostic information detailing which entities matched, which code anchors were probed, and what score multipliers were applied.
+- **`--no-domain`**: Disables Pass 3.5 and Stage 3 entirely, executing pure lexical BM25F ranking.

@@ -1,0 +1,45 @@
+$ hseek explain
+[exit 0]
+--- stdout
+
+⚡ HyperSeek Architecture & Ontology: . (3 files)
+──────────────────────────────────────────────────────────────────────────
+
+[L0] System Mission & Core Paradigms
+  "Why does this system exist and what are its core capabilities?"
+  └── (no modules mapped in this layer)
+
+[L1] Subsystems & Data Pipelines
+  "How do core subsystems and data pipelines coordinate?"
+  ⚡ Execution Pipelines:
+    ▸ Authenticator Execution Flow
+      End-to-end execution flow initiating from Authenticator in auth/login.js across 3 call stages
+      Flow: Authenticator Entry ➔ Authenticate ➔ Refresh Session
+    ▸ Invoice Service Execution Flow
+      End-to-end execution flow initiating from InvoiceService in billing/invoice.js across 3 call stages
+      Flow: Invoice Service Entry ➔ Generate Invoice ➔ Hash Payload
+  └── (no modules mapped in this layer)
+
+[L2] Architectural Modules & Responsibilities
+  "What roles and public interfaces do individual modules provide?"
+  ├── auth/login.js
+      Authentication module handling user login, credential verification, and session tokens.
+      💡 Analogy: Like a digital passport control checkpoint — validates identities, verifies permissions, and guards against unauthorized access.
+      Symbols: Authenticator, authenticate, refreshSession
+  ├── billing/invoice.js
+      Billing service calculating invoices, sales taxes, and customer payment ledgers.
+      Symbols: InvoiceService, generateInvoice
+  └── utils/crypto.js
+      Cryptographic helper functions for signature hashing and salt generation.
+      💡 Analogy: Like a specialized Swiss Army knife — provides reusable helper routines and data transforms to neighboring modules.
+      Symbols: hashPayload, generateSalt
+
+[L3] Low-Level Algorithms & Execution Mechanics
+  "How do low-level algorithms, data structures, and execution mechanics execute?"
+  └── (no modules mapped in this layer)
+
+──────────────────────────────────────────────────────────────────────────
+Run with --ui to launch the interactive Studio Workbench, or --json for structured data.
+
+
+--- stderr

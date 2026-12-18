@@ -1,0 +1,14 @@
+$ hseek symbols auth/login.js
+[exit 0]
+--- stdout
+
+📦 Symbol & Call Map for: auth/login.js
+   Declared Symbols (3):
+     • Authenticator
+     • authenticate
+     • refreshSession
+   Intra-File Calls (1 callers):
+     Authenticator ──> [authenticate, refreshSession]
+
+
+--- stderr

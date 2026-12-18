@@ -1,0 +1,46 @@
+{
+  "name": "hyperseek",
+  "version": "2.1.0",
+  "description": "Ultra-fast zero-dependency semantic search and knowledge graph engine for codebases and technical documentation",
+  "main": "./src/index.mjs",
+  "exports": "./src/index.mjs",
+  "type": "module",
+  "bin": {
+    "hyperseek": "./bin/hyperseek.mjs",
+    "hseek": "./bin/hyperseek.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node scripts/run-tests.mjs",
+    "bench": "node scripts/run-tests.mjs --perf",
+    "check:static": "node scripts/ci/static.mjs",
+    "prepare:hooks": "node scripts/install-hooks.mjs",
+    "update:readme": "node scripts/update-readme-date.mjs",
+    "version": "npm run update:readme && git add README.md",
+    "docs": "npm --prefix website start",
+    "docs:dev": "npm --prefix website start",
+    "docs:build": "npm --prefix website run build",
+    "docs:serve": "npm --prefix website run serve"
+  },
+  "keywords": [
+    "search",
+    "semantic-search",
+    "bm25f",
+    "ripgrep",
+    "ast-grep",
+    "knowledge-graph",
+    "agent",
+    "fast",
+    "zero-dependency"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "Sunarmik Das",
+  "license": "MIT"
+}

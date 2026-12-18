@@ -1,0 +1,27 @@
+$ hseek search payment --json
+[exit 0]
+--- stdout
+[
+  {
+    "file": "billing/invoice.js",
+    "name": "invoice.js",
+    "score": 1.678,
+    "category": "billing",
+    "summary": "Billing service calculating invoices, sales taxes, and customer payment ledgers.",
+    "keywords": [
+      "invoice",
+      "js",
+      "billing"
+    ],
+    "references": [
+      "utils/crypto.js"
+    ],
+    "referenced_by": [],
+    "match_ratio": 1,
+    "matched_terms": [
+      "payment"
+    ]
+  }
+]
+
+--- stderr

@@ -1,0 +1,11 @@
+$ hseek refs billing/invoice.js
+[exit 0]
+--- stdout
+
+📎 Reference Map for: billing/invoice.js
+   Outbound Links (1):
+     -> utils/crypto.js
+   Inbound References (0):
+
+
+--- stderr

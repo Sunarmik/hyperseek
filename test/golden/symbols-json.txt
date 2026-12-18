@@ -1,0 +1,19 @@
+$ hseek symbols auth/login.js --json
+[exit 0]
+--- stdout
+{
+  "file": "auth/login.js",
+  "symbols": [
+    "Authenticator",
+    "authenticate",
+    "refreshSession"
+  ],
+  "calls": {
+    "Authenticator": [
+      "authenticate",
+      "refreshSession"
+    ]
+  }
+}
+
+--- stderr

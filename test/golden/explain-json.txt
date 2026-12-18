@@ -1,0 +1,322 @@
+$ hseek explain --json
+[exit 0]
+--- stdout
+{
+  "version": 1,
+  "title": "HyperSeek Architecture: Workspace",
+  "scope": {
+    "kind": "workspace",
+    "target": ".",
+    "category": null,
+    "diff": null
+  },
+  "summary": "3 files analyzed across 4 cognitive layers (7 symbols, 4 calls)",
+  "layers": [
+    {
+      "id": "L0",
+      "name": "System Mission & Core Paradigms",
+      "question": "Why does this system exist and what are its core capabilities?"
+    },
+    {
+      "id": "L1",
+      "name": "Subsystems & Data Pipelines",
+      "question": "How do core subsystems and data pipelines coordinate?"
+    },
+    {
+      "id": "L2",
+      "name": "Architectural Modules & Responsibilities",
+      "question": "What roles and public interfaces do individual modules provide?"
+    },
+    {
+      "id": "L3",
+      "name": "Low-Level Algorithms & Execution Mechanics",
+      "question": "How do low-level algorithms, data structures, and execution mechanics execute?"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "auth/login.js",
+      "layer": "L2",
+      "parent": "L1_auth",
+      "file": "auth/login.js",
+      "name": "login.js",
+      "category": "auth",
+      "folder": "auth",
+      "subsystem": "Auth",
+      "plain": "Authentication module handling user login, credential verification, and session tokens.",
+      "analogy": "Like a digital passport control checkpoint — validates identities, verifies permissions, and guards against unauthorized access.",
+      "why": "Self-contained standalone unit operating independently within the Auth subsystem.",
+      "symbols": [
+        "Authenticator",
+        "authenticate",
+        "refreshSession"
+      ],
+      "calls": {
+        "Authenticator": [
+          "authenticate",
+          "refreshSession"
+        ]
+      },
+      "refsIn": [],
+      "refsOut": [],
+      "domain": [],
+      "lines": null
+    },
+    {
+      "id": "billing/invoice.js",
+      "layer": "L2",
+      "parent": "L1_billing",
+      "file": "billing/invoice.js",
+      "name": "invoice.js",
+      "category": "billing",
+      "folder": "billing",
+      "subsystem": "Billing",
+      "plain": "Billing service calculating invoices, sales taxes, and customer payment ledgers.",
+      "analogy": null,
+      "why": "Top-level driver entry point orchestrating execution across 1 imported module.",
+      "symbols": [
+        "InvoiceService",
+        "generateInvoice"
+      ],
+      "calls": {
+        "InvoiceService": [
+          "generateInvoice"
+        ]
+      },
+      "refsIn": [],
+      "refsOut": [
+        "utils/crypto.js"
+      ],
+      "domain": [],
+      "lines": null
+    },
+    {
+      "id": "utils/crypto.js",
+      "layer": "L2",
+      "parent": "L1_utils",
+      "file": "utils/crypto.js",
+      "name": "crypto.js",
+      "category": "utils",
+      "folder": "utils",
+      "subsystem": "Utils",
+      "plain": "Cryptographic helper functions for signature hashing and salt generation.",
+      "analogy": "Like a specialized Swiss Army knife — provides reusable helper routines and data transforms to neighboring modules.",
+      "why": "Foundational provider relied upon by 1 upstream consumer across the codebase.",
+      "symbols": [
+        "hashPayload",
+        "generateSalt"
+      ],
+      "calls": {},
+      "refsIn": [
+        "billing/invoice.js"
+      ],
+      "refsOut": [],
+      "domain": [],
+      "lines": null
+    }
+  ],
+  "symbolNodes": [
+    {
+      "id": "auth/login.js::Authenticator",
+      "name": "Authenticator",
+      "file": "auth/login.js",
+      "subsystem": "Auth",
+      "category": "auth",
+      "layer": "L2",
+      "kind": "class",
+      "calls": [
+        "auth/login.js::authenticate",
+        "auth/login.js::refreshSession"
+      ],
+      "calledBy": [],
+      "domain": []
+    },
+    {
+      "id": "auth/login.js::authenticate",
+      "name": "authenticate",
+      "file": "auth/login.js",
+      "subsystem": "Auth",
+      "category": "auth",
+      "layer": "L2",
+      "kind": "function",
+      "calls": [],
+      "calledBy": [
+        "auth/login.js::Authenticator"
+      ],
+      "domain": []
+    },
+    {
+      "id": "auth/login.js::refreshSession",
+      "name": "refreshSession",
+      "file": "auth/login.js",
+      "subsystem": "Auth",
+      "category": "auth",
+      "layer": "L2",
+      "kind": "function",
+      "calls": [],
+      "calledBy": [
+        "auth/login.js::Authenticator"
+      ],
+      "domain": []
+    },
+    {
+      "id": "billing/invoice.js::InvoiceService",
+      "name": "InvoiceService",
+      "file": "billing/invoice.js",
+      "subsystem": "Billing",
+      "category": "billing",
+      "layer": "L2",
+      "kind": "class",
+      "calls": [
+        "billing/invoice.js::generateInvoice",
+        "utils/crypto.js::hashPayload"
+      ],
+      "calledBy": [],
+      "domain": []
+    },
+    {
+      "id": "billing/invoice.js::generateInvoice",
+      "name": "generateInvoice",
+      "file": "billing/invoice.js",
+      "subsystem": "Billing",
+      "category": "billing",
+      "layer": "L2",
+      "kind": "function",
+      "calls": [],
+      "calledBy": [
+        "billing/invoice.js::InvoiceService"
+      ],
+      "domain": []
+    },
+    {
+      "id": "utils/crypto.js::hashPayload",
+      "name": "hashPayload",
+      "file": "utils/crypto.js",
+      "subsystem": "Utils",
+      "category": "utils",
+      "layer": "L2",
+      "kind": "function",
+      "calls": [],
+      "calledBy": [
+        "billing/invoice.js::InvoiceService"
+      ],
+      "domain": []
+    },
+    {
+      "id": "utils/crypto.js::generateSalt",
+      "name": "generateSalt",
+      "file": "utils/crypto.js",
+      "subsystem": "Utils",
+      "category": "utils",
+      "layer": "L2",
+      "kind": "function",
+      "calls": [],
+      "calledBy": [],
+      "domain": []
+    }
+  ],
+  "symbolCalls": [
+    {
+      "from": "auth/login.js::Authenticator",
+      "to": "auth/login.js::authenticate",
+      "kind": "intra"
+    },
+    {
+      "from": "auth/login.js::Authenticator",
+      "to": "auth/login.js::refreshSession",
+      "kind": "intra"
+    },
+    {
+      "from": "billing/invoice.js::InvoiceService",
+      "to": "billing/invoice.js::generateInvoice",
+      "kind": "intra"
+    },
+    {
+      "from": "billing/invoice.js::InvoiceService",
+      "to": "utils/crypto.js::hashPayload",
+      "kind": "inter"
+    }
+  ],
+  "pipelines": [
+    {
+      "id": "auto_flow_authenticator_1",
+      "name": "Authenticator Execution Flow",
+      "description": "End-to-end execution flow initiating from Authenticator in auth/login.js across 3 call stages",
+      "category": "auth",
+      "steps": [
+        {
+          "step": 1,
+          "symbol": "auth/login.js::Authenticator",
+          "label": "Authenticator Entry",
+          "module": "auth/login.js",
+          "action": "Initiates Authenticator execution sequence in login.js",
+          "input": "Invocation parameters and runtime options",
+          "output": "Dispatched calls to downstream handlers"
+        },
+        {
+          "step": 2,
+          "symbol": "auth/login.js::authenticate",
+          "label": "Authenticate",
+          "module": "auth/login.js",
+          "action": "Executes Authenticate in login.js",
+          "input": "Context and data from predecessor execution step",
+          "output": "Computed state or intermediate payload"
+        },
+        {
+          "step": 3,
+          "symbol": "auth/login.js::refreshSession",
+          "label": "Refresh Session",
+          "module": "auth/login.js",
+          "action": "Executes Refresh Session in login.js",
+          "input": "Context and data from predecessor execution step",
+          "output": "Computed state or intermediate payload"
+        }
+      ]
+    },
+    {
+      "id": "auto_flow_invoiceservice_2",
+      "name": "Invoice Service Execution Flow",
+      "description": "End-to-end execution flow initiating from InvoiceService in billing/invoice.js across 3 call stages",
+      "category": "billing",
+      "steps": [
+        {
+          "step": 1,
+          "symbol": "billing/invoice.js::InvoiceService",
+          "label": "Invoice Service Entry",
+          "module": "billing/invoice.js",
+          "action": "Initiates Invoice Service execution sequence in invoice.js",
+          "input": "Invocation parameters and runtime options",
+          "output": "Dispatched calls to downstream handlers"
+        },
+        {
+          "step": 2,
+          "symbol": "billing/invoice.js::generateInvoice",
+          "label": "Generate Invoice",
+          "module": "billing/invoice.js",
+          "action": "Executes Generate Invoice in invoice.js",
+          "input": "Context and data from predecessor execution step",
+          "output": "Computed state or intermediate payload"
+        },
+        {
+          "step": 3,
+          "symbol": "utils/crypto.js::hashPayload",
+          "label": "Hash Payload",
+          "module": "utils/crypto.js",
+          "action": "Verifies existence of H Payload in crypto.js",
+          "input": "Context and data from predecessor execution step",
+          "output": "Computed state or intermediate payload"
+        }
+      ]
+    }
+  ],
+  "domain": [],
+  "stats": {
+    "totalFiles": 3,
+    "scopedFiles": 3,
+    "totalSymbols": 7,
+    "totalCalls": 4,
+    "domainEntitiesCount": 0
+  }
+}
+
+--- stderr

@@ -1,0 +1,37 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+*.log
+
+# Docusaurus website build artifacts
+website/.docusaurus/
+website/build/
+website/node_modules/
+
+# Generated HyperSeek state (rebuild with `hseek index`; never commit)
+hyperseek.json
+hyperseek-feedback.json
+
+# Local task notes
+tasks/
+
+# Factory active-run marker (local; written by record.mjs begin, read by the trace hook)
+factory/.active.json
+
+# Scratchpad and review artifacts
+.scratch/
+analysis-output-*/
+
+# Drafts and presentation materials
+drafts/
+
+# Ephemeral tool conversation logs
+session-ses-*.md
+session-ses_*.md
+
+# Claude Code per-user settings (never commit)
+.claude/settings.local.json
+
+# Legacy local agent session state (no longer produced; keep ignored)
+.session/

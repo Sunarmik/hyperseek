@@ -1,0 +1,14 @@
+$ hseek stats
+[exit 0]
+--- stdout
+
+📊 HyperSeek Workspace Statistics
+Total Files Indexed: 3
+
+Distribution by Category:
+  • auth                : 1
+  • billing             : 1
+  • utils               : 1
+
+
+--- stderr

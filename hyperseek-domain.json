@@ -1,0 +1,425 @@
+{
+  "$schema": "https://hyperseek.dev/schemas/domain-v1.json",
+  "version": 1,
+  "domain": "hyperseek-search-engine",
+  "entities": {
+    "bm25f_ranking": {
+      "definition": "Probabilistic field-weighted document relevance scoring with length normalization and coordination factor",
+      "business_terms": [
+        "bm25",
+        "bm25f",
+        "bm25f scoring",
+        "bm25 ranking",
+        "field weights",
+        "relevance ranking",
+        "probabilistic retrieval",
+        "length normalization"
+      ],
+      "team_jargon": [
+        "BM25",
+        "BM25-CORE",
+        "field-boost",
+        "coord-multiplier"
+      ],
+      "architectural_concepts": [
+        "HyperSeekEngine",
+        "BM25FScorer",
+        "FieldWeightMatrix"
+      ],
+      "code_anchors": [
+        "buildIndex",
+        "search",
+        "toPublicResult",
+        "annotateEntry",
+        "prepareIndex"
+      ]
+    },
+    "incremental_index_cache": {
+      "definition": "SHA-1 content-hashed incremental workspace cache for instant delta rebuilds",
+      "business_terms": [
+        "cache",
+        "incremental indexing",
+        "content hash cache",
+        "delta reindexing",
+        "workspace scanner"
+      ],
+      "team_jargon": [
+        "HASH-CACHE",
+        "dirty-skip",
+        "sha1-scanner"
+      ],
+      "architectural_concepts": [
+        "WorkspaceScanner",
+        "IncrementalCacheManager",
+        "IndexSerializer"
+      ],
+      "code_anchors": [
+        "scanWorkspace",
+        "saveIndex",
+        "loadIndex",
+        "splitIdentifier",
+        "tokenize"
+      ]
+    },
+    "symbol_call_graph": {
+      "definition": "AST extraction of declared classes, functions, methods, and caller-callee invocation trees",
+      "business_terms": [
+        "symbols",
+        "symbol extraction",
+        "call graph",
+        "caller callee map",
+        "function declarations",
+        "intra file symbols"
+      ],
+      "team_jargon": [
+        "SYM-TREE",
+        "ast-regex-scanner",
+        "call-chain"
+      ],
+      "architectural_concepts": [
+        "SymbolParser",
+        "CallGraphExtractor",
+        "ReferenceGraph"
+      ],
+      "code_anchors": [
+        "extractSymbolsAndCalls",
+        "parseCode",
+        "extractReferences",
+        "findJsonPointers"
+      ]
+    },
+    "ubiquitous_language_mapping": {
+      "definition": "Domain ontology mapping business terminology, team jargon, and code anchors with 2-stage re-ranking",
+      "business_terms": [
+        "ddr",
+        "ulm",
+        "ubiquitous language",
+        "domain ontology",
+        "domain driven retrieval",
+        "code anchor",
+        "jargon translation"
+      ],
+      "team_jargon": [
+        "DDR",
+        "ULM",
+        "DDR-MAPPER",
+        "anchor-probe",
+        "polysemy-guard"
+      ],
+      "architectural_concepts": [
+        "DomainOntology",
+        "UbiquitousLanguageMapper",
+        "checkDomainIntegrity"
+      ],
+      "code_anchors": [
+        "matchEntities",
+        "checkDomainIntegrity",
+        "resolveDomainPath",
+        "sanitizeAnchors",
+        "saveDomainOntology"
+      ]
+    }
+  },
+  "acronyms": {
+    "AST": "abstract syntax tree",
+    "BM25": "best matching probabilistic ranking",
+    "BM25F": "best matching 25 field weighted probabilistic ranking",
+    "DDR": "domain driven retrieval",
+    "ESM": "ecmascript module system",
+    "ULM": "ubiquitous language mapper"
+  },
+  "enrichments": {
+    "src/cli.mjs": {
+      "subsystem": "CLI & Dispatch",
+      "analogy": "Like a flight control tower that interprets terminal commands, dispatches search and explanation requests, and formats output tables.",
+      "why": "Provides a zero-latency terminal interface with rich tabular formatting, agent-readable JSON mode, and graceful error handling."
+    },
+    "src/engine.mjs": {
+      "subsystem": "Search Core",
+      "analogy": "Like a high-speed library card catalog that mathematically weights how rare or distinctive each query term is across the entire repository using BM25F.",
+      "why": "BM25F multi-field ranking guarantees that distinctive terms in headings and symbols rank significantly higher than incidental body matches."
+    },
+    "src/tokenizer.mjs": {
+      "subsystem": "Search Core",
+      "analogy": "Like a linguistic surgeon that splits camelCase identifiers ('buildExplanationModel' -> 'build', 'explanation', 'model') and synthesizes bi-grams to capture multi-word intent.",
+      "why": "Codebases don't use standard natural language spacing; code search fails unless identifiers and compounds are surgically broken into searchable tokens."
+    },
+    "src/scanner.mjs": {
+      "subsystem": "Parsing & Ingestion",
+      "analogy": "Like a radar sweep that rapidly navigates directory trees while automatically skipping massive noise zones (node_modules, .git, build artifacts).",
+      "why": "Ensures directory traversal completes in milliseconds even in massive enterprise monorepos without choking on binary or vendor files."
+    },
+    "src/parser.mjs": {
+      "subsystem": "Parsing & Ingestion",
+      "analogy": "Like a lightweight X-ray scanner that inspects JavaScript, TypeScript, Markdown, and JSON to extract declared symbols, functions, and import references.",
+      "why": "Performs single-pass AST symbol and call extraction in pure ESM with zero external heavy parser dependencies (100% offline)."
+    },
+    "src/graph.mjs": {
+      "subsystem": "Graph & Domain",
+      "analogy": "Like a two-way transit map showing not just where each module goes (outbound dependencies), but who travels to it (inbound callers).",
+      "why": "Enables instant blast-radius calculation before refactoring and powers bidirectional architectural navigation."
+    },
+    "src/ontology.mjs": {
+      "subsystem": "Graph & Domain",
+      "analogy": "Like a domain interpreter that translates business product requirements and team jargon into concrete, verified code anchors and applies affinity boosts.",
+      "why": "Eliminates vocabulary mismatch between product requirements and technical implementation by boosting code anchors matched to business entities."
+    },
+    "src/explain.mjs": {
+      "subsystem": "CLI & Dispatch",
+      "analogy": "Like an architectural cartographer that projects raw AST symbols, call graphs, and domain concepts into intuitive cognitive layers and interactive visual studios.",
+      "why": "Transforms an opaque codebase into an instantly understandable mental model for engineers and autonomous AI agents without external LLMs."
+    },
+    "src/docs.mjs": {
+      "subsystem": "CLI & Dispatch",
+      "analogy": "Like an in-cockpit operating manual that provides instant, terminal-native instructions, cheatsheets, and schemas directly to agents and humans.",
+      "why": "Guarantees that agents operating offline always have exact schemas, usage rules, and prompt directives without relying on external documentation."
+    },
+    "src/event-log.mjs": {
+      "subsystem": "Graph & Domain",
+      "analogy": "Like a black-box flight recorder that logs architectural discovery events and tool usage with strict size caps and rotation.",
+      "why": "Provides opt-in local observability for agentic sessions without polluting workspace git status or creating unbound disk growth."
+    },
+    "src/templates.mjs": {
+      "subsystem": "CLI & Dispatch",
+      "analogy": "Like an architectural blueprint factory that stamps out standardized, compliant agent specifications and modular skill definitions.",
+      "why": "Enforces single-responsibility, deterministic agent and skill templates adhering to agentic SDLC standards."
+    },
+    "src/index.mjs": {
+      "subsystem": "CLI & Dispatch",
+      "analogy": "Like a grand reception desk exposing the public programmatic API of HyperSeek for import in Node.js applications.",
+      "why": "Provides clean, pure ESM named exports for programmatic search, indexing, ontology, and explanation without CLI overhead."
+    }
+  },
+  "pipelines": [
+    {
+      "id": "query_retrieval",
+      "name": "Query Retrieval & BM25F Ranking Pipeline",
+      "description": "End-to-end data flow of search queries from terminal invocation to ranked document results",
+      "category": "search",
+      "steps": [
+        {
+          "step": 1,
+          "symbol": "src/cli.mjs::runCli",
+          "label": "CLI Command Dispatch",
+          "module": "src/cli.mjs",
+          "action": "Parses query string and flags (-c, --json, etc.)",
+          "input": "Terminal args: e.g. hseek search 'BM25F scoring'",
+          "output": "Normalized query options object"
+        },
+        {
+          "step": 2,
+          "symbol": "src/engine.mjs::search",
+          "label": "BM25F Search Orchestration",
+          "module": "src/engine.mjs",
+          "action": "Loads hyperseek.json index and coordinates BM25F candidate ranking",
+          "input": "Query string and loaded index entries",
+          "output": "Initial candidate documents matching query terms"
+        },
+        {
+          "step": 3,
+          "symbol": "src/tokenizer.mjs::tokenize",
+          "label": "Linguistic Tokenization",
+          "module": "src/tokenizer.mjs",
+          "action": "Splits compound identifiers, normalizes Unicode NFKD, strips stopwords, generates bigrams",
+          "input": "Raw query string and document fields",
+          "output": "Array of normalized word/sub-word tokens"
+        },
+        {
+          "step": 4,
+          "symbol": "src/engine.mjs::_countToken",
+          "label": "Probabilistic BM25F Field Scoring",
+          "module": "src/engine.mjs",
+          "action": "Applies field weights (name: 3.5, summary: 2.0, body: 0.8) and length normalization",
+          "input": "Term counts across document fields",
+          "output": "BM25F probabilistic document relevance scores"
+        },
+        {
+          "step": 5,
+          "symbol": "src/ontology.mjs::matchEntities",
+          "label": "Ubiquitous Language Alignment (ULM/DDR)",
+          "module": "src/ontology.mjs",
+          "action": "Matches business jargon against hyperseek-domain.json code anchors and applies 1.4x-1.8x multipliers",
+          "input": "Query tokens & business entity dictionary",
+          "output": "Domain-adjusted affinity multipliers"
+        },
+        {
+          "step": 6,
+          "symbol": "src/engine.mjs::toPublicResult",
+          "label": "Snippet Extraction & Result Formatting",
+          "module": "src/engine.mjs",
+          "action": "Extracts surrounding snippet context and structures public result payload",
+          "input": "Ranked entry objects & matching query terms",
+          "output": "Public search result items with snippets and scores"
+        },
+        {
+          "step": 7,
+          "symbol": "src/cli.mjs::formatTable",
+          "label": "Terminal Presentation",
+          "module": "src/cli.mjs",
+          "action": "Renders color-coded formatted table or JSON stream to stdout",
+          "input": "Public result items array",
+          "output": "Terminal stdout table or JSON string"
+        }
+      ]
+    },
+    {
+      "id": "workspace_indexing",
+      "name": "Workspace Ingestion & Incremental Index Pipeline",
+      "description": "Fast directory traversal, single-pass AST parsing, caller graph extraction, and atomic serialization",
+      "category": "index",
+      "steps": [
+        {
+          "step": 1,
+          "symbol": "src/cli.mjs::runCli",
+          "label": "CLI Index Trigger",
+          "module": "src/cli.mjs",
+          "action": "Dispatches hseek index [dir] command",
+          "input": "Command line arguments",
+          "output": "Target directory path and index options"
+        },
+        {
+          "step": 2,
+          "symbol": "src/engine.mjs::buildIndex",
+          "label": "Incremental Build Orchestration",
+          "module": "src/engine.mjs",
+          "action": "Compares SHA-1 hashes against existing cache to skip unmodified files",
+          "input": "Workspace root directory and existing index",
+          "output": "Scan queue of new or modified files"
+        },
+        {
+          "step": 3,
+          "symbol": "src/scanner.mjs::scanWorkspace",
+          "label": "Filesystem Tree Traversal",
+          "module": "src/scanner.mjs",
+          "action": "Recursively scans files respecting ignore patterns (.git, node_modules) and custom extensions",
+          "input": "Root directory path and exclude patterns",
+          "output": "List of absolute file paths matching extensions"
+        },
+        {
+          "step": 4,
+          "symbol": "src/parser.mjs::parseCode",
+          "label": "AST Parsing & Symbol Extraction",
+          "module": "src/parser.mjs",
+          "action": "Extracts declared classes, functions, methods, and docstrings without external AST libraries",
+          "input": "Raw source file contents",
+          "output": "Parsed document metadata and declared symbol set"
+        },
+        {
+          "step": 5,
+          "symbol": "src/parser.mjs::extractSymbolsAndCalls",
+          "label": "Intra-File Call Graph Extraction",
+          "module": "src/parser.mjs",
+          "action": "Scans symbol execution blocks to determine internal caller-callee invocation trees",
+          "input": "Source content & declared symbol list",
+          "output": "Intra-file call mapping dictionary: { caller: [callees] }"
+        },
+        {
+          "step": 6,
+          "symbol": "src/graph.mjs::ReferenceGraph",
+          "label": "Bidirectional Link Resolution",
+          "module": "src/graph.mjs",
+          "action": "Resolves ESM imports and cross-file references into inbound and outbound dependency sets",
+          "input": "All document entries and import references",
+          "output": "Bidirectional reference graph with inbound/outbound links"
+        },
+        {
+          "step": 7,
+          "symbol": "src/engine.mjs::saveIndex",
+          "label": "Atomic Index Serialization",
+          "module": "src/engine.mjs",
+          "action": "Preserves custom explanations/annotations and atomically writes hyperseek.json",
+          "input": "Complete index entries array",
+          "output": "Persisted hyperseek.json index on disk"
+        }
+      ]
+    },
+    {
+      "id": "domain_ontology",
+      "name": "Ubiquitous Language Mapping & DDR Pipeline",
+      "description": "Two-stage re-ranking translating business concepts and team jargon into verified code anchors",
+      "category": "ontology",
+      "steps": [
+        {
+          "step": 1,
+          "symbol": "src/ontology.mjs::DomainOntology",
+          "label": "Ontology Dictionary Loading",
+          "module": "src/ontology.mjs",
+          "action": "Loads hyperseek-domain.json entities, team jargon, and architectural concepts",
+          "input": "hyperseek-domain.json file path",
+          "output": "In-memory domain ontology model"
+        },
+        {
+          "step": 2,
+          "symbol": "src/ontology.mjs::checkDomainIntegrity",
+          "label": "Integrity Audit & Code Probing",
+          "module": "src/ontology.mjs",
+          "action": "Verifies every declared code anchor exists in index symbols or references",
+          "input": "Domain ontology and current index",
+          "output": "Integrity verification report (unanchored terms, orphaned jargon)"
+        },
+        {
+          "step": 3,
+          "symbol": "src/ontology.mjs::matchEntities",
+          "label": "Polysemy-Guarded Jargon Matching",
+          "module": "src/ontology.mjs",
+          "action": "Matches query tokens to domain entities with phrase priority to avoid false positives",
+          "input": "Query tokens & domain entities dictionary",
+          "output": "Matched entity list with definitions and jargon tags"
+        },
+        {
+          "step": 4,
+          "symbol": "src/ontology.mjs::computeAffinityMultiplier",
+          "label": "Affinity Score Multiplier",
+          "module": "src/ontology.mjs",
+          "action": "Computes multiplicative boost (1.4x-1.8x) applied to BM25F candidate scores",
+          "input": "Matched entities & document symbols",
+          "output": "Floating-point affinity boost multiplier"
+        }
+      ]
+    },
+    {
+      "id": "architecture_studio",
+      "name": "Architecture Explainer & Studio Workbench Pipeline",
+      "description": "Layered cognitive synthesis projecting AST symbols, call graphs, and domain concepts into interactive UIs",
+      "category": "explain",
+      "steps": [
+        {
+          "step": 1,
+          "symbol": "src/cli.mjs::runCli",
+          "label": "CLI Command Dispatch",
+          "module": "src/cli.mjs",
+          "action": "Dispatches hseek explain [scope] [--ui] [--diff] [--out]",
+          "input": "Scope argument and command options",
+          "output": "Explanation options specification"
+        },
+        {
+          "step": 2,
+          "symbol": "src/explain.mjs::buildExplanationModel",
+          "label": "Cognitive Model & Call Graph Synthesis",
+          "module": "src/explain.mjs",
+          "action": "Compiles 4 cognitive layers, symbol nodes, cross-module calls, and execution pipelines",
+          "input": "Scope filter, in-memory index, and domain ontology",
+          "output": "Complete structured explanation model"
+        },
+        {
+          "step": 3,
+          "symbol": "src/explain.mjs::renderStudioHtml",
+          "label": "Studio UI Workbench Compilation",
+          "module": "src/explain.mjs",
+          "action": "Injects model payload into self-contained, 100% offline studio.html template",
+          "input": "Explanation model object and studio template",
+          "output": "Standalone HTML workbench"
+        },
+        {
+          "step": 4,
+          "symbol": "src/explain.mjs::serveStudio",
+          "label": "Zero-Dependency Studio Server",
+          "module": "src/explain.mjs",
+          "action": "Binds local HTTP server on available port and opens browser",
+          "input": "Compiled HTML content and port preference",
+          "output": "Active localhost HTTP URL (e.g. http://127.0.0.1:3000)"
+        }
+      ]
+    }
+  ]
+}

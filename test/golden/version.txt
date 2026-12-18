@@ -1,0 +1,6 @@
+$ hseek --version
+[exit 0]
+--- stdout
+hyperseek v<VERSION>
+
+--- stderr

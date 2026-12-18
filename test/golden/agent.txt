@@ -1,0 +1,73 @@
+$ hseek agent
+[exit 0]
+--- stdout
+
+# Using hseek from an agent
+
+You have access to **HyperSeek** (`hyperseek` or shorthand `hseek`), an ultra-fast local
+semantic search and knowledge graph engine installed globally on this machine.
+
+## When & How to Use in Every Session
+
+1. **Orientation / Cold-Start Discovery:**
+   - BEFORE reading entire directories or large files, and before a broad `grep`/`find` scan:
+   - Run: `hseek search "<task, concept, or feature>"`
+   - Example: `hseek search "authentication session refresh"`
+   - Search itself is sub-millisecond once the index is loaded; a full CLI call (which reloads
+     the index from `hyperseek.json` each time) typically costs ~70-<N>ms on a small repo and
+     ~<N>ms-1.2s on a large (~30,000-file) multi-repo workspace — still faster than a cold
+     `grep`/`rg` scan at that scale, but not sub-millisecond end-to-end.
+   - hseek has no filename/glob matching and only indexes summaries/headings/first ~12,000 body
+     chars per file. For an exact filename, glob pattern, or guaranteed-complete line match,
+     use `grep`/`find` instead — hseek complements them, it does not replace them.
+
+2. **JSON Output for Structured Parsing:**
+   - Run: `hseek search --json "<query>"`
+   - Returns a structured array of [{ file, name, score, summary, keywords, references, referenced_by }]
+   - Ideal for programmatic subagent workflows.
+
+3. **Intra-File Symbol & Call-Graph Navigation:**
+   - Inspect declared classes, functions, and internal call chains without loading whole files:
+   - Run: `hseek symbols <file-path>` (or `--json` for agents)
+   - Example: `hseek symbols src/parser.mjs --json`
+   - Pinpoints specific functions and callers/callees before reading raw code lines.
+
+4. **Dependency & Impact Analysis:**
+   - To inspect what a file depends on and what depends on it:
+   - Run: `hseek refs <file-path>`
+   - Example: `hseek refs src/auth/service.ts`
+   - Check inbound references before modifying or refactoring critical files.
+
+5. **Category & Directory Scoping:**
+   - Filter search to a specific directory or category:
+   - Run: `hseek search --category <category> "<query>"`
+   - Example: `hseek search --category tests "auth integration"`
+
+6. **Rebuilding Index After Creating / Modifying Files:**
+   - Run: `hseek index`
+   - Safe and cheap to run often: unchanged files are detected by content hash and skipped, so
+     only new/edited files actually get re-parsed. How much faster a repeat run is depends on
+     the workspace — a bigger win for text-heavy documentation than for a large tree of many
+     small code files (see README's "Incremental re-indexing" section for measured numbers).
+
+7. **Domain-Driven Retrieval & Ubiquitous Language Mapping:**
+   - Bridge business vocabulary, team jargon, and technical code identifiers:
+   - Run: `hseek search "<concept>" --explain-ontology`
+   - Example: `hseek search "theme preference" --explain-ontology`
+   - Audit registered domain entities and detect dead anchors: `hseek domain check`
+
+## Golden Rule for Agents
+Prefer `hseek search` over reading raw files to find *which* files are relevant by concept.
+Still use `grep`/`find` for exact filenames, glob patterns, or confirming a specific
+line/string — hseek's index is truncated and summary-based, so it can under-recall on very
+long files and cannot do filename/glob matching at all.
+
+**Getting results back is not proof a concept exists.** hseek uses partial-match ranking
+(BM25F), not AND-only matching — a multi-word query where only some words are common can
+return nonzero-scored results driven entirely by those common words, even when the truly
+distinctive word in your query appears nowhere in the workspace. Before concluding "this
+exists," check that the top result's summary/snippet actually contains what you searched for,
+not just that the results array is non-empty.
+
+
+--- stderr

@@ -1,0 +1,96 @@
+$ hseek schema
+[exit 0]
+--- stdout
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HyperSeekSearchResults",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "file",
+      "name",
+      "score",
+      "category",
+      "summary",
+      "keywords",
+      "references",
+      "referenced_by"
+    ],
+    "properties": {
+      "file": {
+        "type": "string",
+        "description": "Relative file path from workspace root"
+      },
+      "name": {
+        "type": "string",
+        "description": "Extracted document title, class, or filename"
+      },
+      "score": {
+        "type": "number",
+        "description": "BM25F probabilistic relevance score"
+      },
+      "category": {
+        "type": "string",
+        "description": "Folder or frontmatter category"
+      },
+      "summary": {
+        "type": "string",
+        "description": "First paragraph summary, docstring, or purpose"
+      },
+      "snippet": {
+        "type": "string",
+        "description": "Fallback matched-context excerpt, present only when summary is empty (e.g. code/log files with no docstring)"
+      },
+      "keywords": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Extracted semantic tokens"
+      },
+      "references": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Outbound wikilinks, markdown links, or imports"
+      },
+      "referenced_by": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Inbound files linking to this file"
+      },
+      "domain_matches": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "entity": {
+              "type": "string"
+            },
+            "matched_anchor": {
+              "type": "string"
+            },
+            "multiplier": {
+              "type": "number"
+            }
+          }
+        },
+        "description": "Domain-Driven Retrieval affinity boosts applied from hyperseek-domain.json"
+      },
+      "is_fallback": {
+        "type": "boolean",
+        "description": "True if result was located via Zero-Hit Fallback Probe"
+      },
+      "fallback_anchor": {
+        "type": "string",
+        "description": "Target code anchor used in Zero-Hit Fallback Probe"
+      }
+    }
+  }
+}
+
+--- stderr

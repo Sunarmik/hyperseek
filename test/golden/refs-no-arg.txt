@@ -1,0 +1,6 @@
+$ hseek refs
+[exit 1]
+--- stdout
+
+--- stderr
+❌ Please specify a file path. Example: hyperseek refs src/index.ts

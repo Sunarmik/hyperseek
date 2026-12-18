@@ -1,0 +1,46 @@
+$ hseek manifest --json
+[exit 0]
+--- stdout
+{
+  "repos": [
+    {
+      "name": "auth",
+      "path": "auth",
+      "description": "",
+      "file_count": 1,
+      "languages": [
+        "js"
+      ],
+      "has_tests": false,
+      "has_docs": false,
+      "workspace_packages": []
+    },
+    {
+      "name": "billing",
+      "path": "billing",
+      "description": "",
+      "file_count": 1,
+      "languages": [
+        "js"
+      ],
+      "has_tests": false,
+      "has_docs": false,
+      "workspace_packages": []
+    },
+    {
+      "name": "utils",
+      "path": "utils",
+      "description": "",
+      "file_count": 1,
+      "languages": [
+        "js"
+      ],
+      "has_tests": false,
+      "has_docs": false,
+      "workspace_packages": []
+    }
+  ],
+  "inter_repo_deps": []
+}
+
+--- stderr

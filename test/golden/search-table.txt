@@ -1,0 +1,12 @@
+$ hseek search payment --table
+[exit 0]
+--- stdout
+
+🔍 Query: "payment" (<N>ms)
+
+| File               | Category | Score | Name       | Summary                                       |
+|--------------------|----------|-------|------------|-----------------------------------------------|
+| billing/invoice.js | billing  | 1.7   | invoice.js | Billing service calculating invoices, sales t |
+
+
+--- stderr

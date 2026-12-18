@@ -1,0 +1,9 @@
+# Docusaurus generated files
+.docusaurus/
+build/
+node_modules/
+.cache-loader/
+
+# Logs & OS metadata
+*.log
+.DS_Store

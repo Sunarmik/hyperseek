@@ -1,0 +1,6 @@
+$ hseek refs nope.js
+[exit 1]
+--- stdout
+
+--- stderr
+❌ File not found in index: nope.js

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# HyperSeek pre-commit: fast static check on staged content (no test run; CI runs tests).
+node scripts/ci/static.mjs --staged || {
+  echo "❌ Commit aborted: fix the problems above (node scripts/ci/static.mjs --staged)."
+  exit 1
+}

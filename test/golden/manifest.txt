@@ -1,0 +1,14 @@
+$ hseek manifest
+[exit 0]
+--- stdout
+
+📦 Workspace Manifest (3 repos):
+
+| Repo    | Files | Languages | Tests | Docs | Description |
+|---------|-------|-----------|-------|------|-------------|
+| auth    | 1     | js        | —     | —    |             |
+| billing | 1     | js        | —     | —    |             |
+| utils   | 1     | js        | —     | —    |             |
+
+
+--- stderr

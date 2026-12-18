@@ -1,0 +1,52 @@
+$ hseek cheat
+[exit 0]
+--- stdout
+
+⚡ HyperSeek CLI Cheatsheet
+
+SEARCHING:
+  hseek search "auth token refresh"         BM25F probabilistic multi-word search
+  hseek search --table "database migration" Clean Markdown table output
+  hseek search --json "failing test"        Machine-readable JSON output
+  hseek search --explain-ontology "billing" Explain domain entity & anchor mapping
+  hseek search --no-domain "theme"          Run pure BM25F without domain boost
+  hseek search --limit 5 "config"           Limit to top 5 results
+  hseek search -c api "webhook handler"     Filter by category or folder
+  hseek search --category-depth 2 "auth"    Use 2 path segments for category (nested repos)
+  hseek search --body-cap 20000 "config"    Index more of each file's body (default: 12000 chars)
+
+SYMBOLS & GRAPH:
+  hseek symbols src/parser.mjs              View declared symbols & intra-file call chains
+  hseek symbols src/parser.mjs --json       Machine-readable symbol & call graph
+  hseek refs src/auth.ts                    View outbound links & inbound references
+  hseek refs README.md --json               Reference map in JSON format
+
+DOMAIN & UBIQUITOUS LANGUAGE:
+  hseek domain init --preset=fintech        Initialize starter hyperseek-domain.json
+  hseek domain add <entity> --anchors "fn"  Map business entity to code anchors
+  hseek domain list                         View registered entities and anchors
+  hseek domain check                        Audit domain integrity and dead anchors
+  hseek domain remove <entity>              Remove domain entity mapping
+
+INDEX MANAGEMENT:
+  hseek index                               Scan and build index for current workspace
+  hseek index /path/to/project              Index a specific directory
+  hseek update                              Alias for index — same incremental, annotation-preserving rebuild
+  hseek stats                               Show total files and category distribution
+  hseek init                                Bootstrap index and agent instructions in current folder
+
+ARCHITECTURE & STUDIO EXPLAINER:
+  hseek explain                             Render high-resolution ANSI architectural cognitive tree
+  hseek explain src/                        Scope explanation to a specific directory or file
+  hseek explain --ui                        Compile & launch the interactive Studio Workbench in browser
+  hseek explain --out ./studio.html         Export standalone 100% offline HTML workbench
+  hseek explain --diff HEAD~1               Explain only files modified in git diff
+  hseek explain --json                      Structured multi-layer cognitive JSON for AI agents
+
+AGENT & DOCS:
+  hseek agent                               Display AI Agent Protocol & prompt snippet
+  hseek docs                                Complete in-terminal documentation
+  hseek schema                              JSON schema specification for search results
+
+
+--- stderr
