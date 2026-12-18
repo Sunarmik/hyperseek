@@ -2,6 +2,8 @@
 
 > **Ultra-fast, zero-dependency semantic search and knowledge graph engine for codebases, technical wikis, and AI agents.**
 
+HyperSeek is an offline, zero-dependency CLI that helps developers and AI agents search codebases and technical documentation. It ranks relevant files, traces dependencies, and explains code structure to support navigation, refactoring, and understanding unfamiliar projects. It does not waste tokens like other solutions, maintain index on its own, and can self improve based on feedback by user or agents.
+
 [![npm version](https://img.shields.io/badge/version-2.1.0-blue.svg)](package.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org)
