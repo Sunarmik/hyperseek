@@ -20,13 +20,3 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm run check:static
       - run: npm test
-
-  docs:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci --prefix website
-      - run: npm run docs:build

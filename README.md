@@ -14,43 +14,49 @@
 Modern AI coding agents (Claude Code, Cursor, Copilot, Antigravity, OpenCode) and human engineers face four persistent bottlenecks when exploring codebases:
 
 1. **Cold-Start Context Blindness & Token Waste**:
-   - *The Problem*: When an agent is asked *"Where is token rotation handled?"*, it doesn't know the directory structure. It runs `list_dir`, `find`, and reads 10+ raw files via `view_file` (800+ lines each), consuming **30,000–60,000 tokens** before writing a single line of code.
-   - *HyperSeek's Solution*: `hseek search "token rotation" --json` returns the top candidate files with precomputed summaries, matched terms, and bidirectional references in **< 800 tokens total** — delivering an **85% to 94% prompt token reduction**.
+   - _The Problem_: When an agent is asked _"Where is token rotation handled?"_, it doesn't know the directory structure. It runs `list_dir`, `find`, and reads 10+ raw files via `view_file` (800+ lines each), consuming **30,000–60,000 tokens** before writing a single line of code.
+   - _HyperSeek's Solution_: `hseek search "token rotation" --json` returns the top candidate files with precomputed summaries, matched terms, and bidirectional references in **< 800 tokens total** — delivering an **85% to 94% prompt token reduction**.
 
 2. **"Grep Fatigue" & False Positive Noise**:
-   - *The Problem*: Regex and grep perform binary string matches without ranking. Searching for `"auth"` matches hundreds of mock fixtures, lockfiles, test files, and variable names with equal priority.
-   - *HyperSeek's Solution*: HyperSeek uses **BM25F probabilistic ranking** with structural weights:
+   - _The Problem_: Regex and grep perform binary string matches without ranking. Searching for `"auth"` matches hundreds of mock fixtures, lockfiles, test files, and variable names with equal priority.
+   - _HyperSeek's Solution_: HyperSeek uses **BM25F probabilistic ranking** with structural weights:
      `Path (8.0)` > `Filename (6.0)` > `Keywords/Frontmatter (4.5)` > `Summary/JSDoc (3.5)` > `Headings (3.0)` > `Body (1.0)`.
      Primary implementations score **3x–8x higher** than test mocks, surfacing immediately at the top.
 
 3. **Heavy Infrastructure & Drift of Vector Databases**:
-   - *The Problem*: Vector databases (Chroma, Pinecone, Qdrant) require external Python environments, Docker containers, API embeddings, and network roundtrips. Every code edit invalidates embeddings, causing drift or high re-indexing costs.
-   - *HyperSeek's Solution*: **Zero runtime dependencies**. Runs natively on Node.js ($\ge$ 18.0.0). Re-indexes incrementally in **5ms–20ms** via SHA-1 content hashing, stores state in a local `hyperseek.json`, and works **100% offline**.
+   - _The Problem_: Vector databases (Chroma, Pinecone, Qdrant) require external Python environments, Docker containers, API embeddings, and network roundtrips. Every code edit invalidates embeddings, causing drift or high re-indexing costs.
+   - _HyperSeek's Solution_: **Zero runtime dependencies**. Runs natively on Node.js ($\ge$ 18.0.0). Re-indexes incrementally in **5ms–20ms** via SHA-1 content hashing, stores state in a local `hyperseek.json`, and works **100% offline**.
 
 4. **The Product-to-Code Vocabulary Gap (Business Terms vs. Technical Code)**:
-   - *The Problem*: When an agent is asked *"Where is chargeback arbitration handled?"*, it searches for `"chargeback arbitration"`. But the code is implemented as `applyDisputeHold` in `settlement_worker.ts`. Lexical search returns 0 hits, triggering a blind exploration loop across dozens of files. Vector databases return vague semantic matches rather than the authoritative implementation.
-   - *HyperSeek's Solution*: **Domain-Driven Retrieval (DDR)** and the **Ubiquitous Language Mapper (ULM)** (`src/ontology.mjs`). Mapped business terms and team jargon resolve directly to canonical code anchors with a **1.50x deterministic affinity boost** or Stage 3 Fallback Probe in **0.009ms** — bridging product terminology to code with **zero prompt tokens burned**.
+   - _The Problem_: When an agent is asked _"Where is chargeback arbitration handled?"_, it searches for `"chargeback arbitration"`. But the code is implemented as `applyDisputeHold` in `settlement_worker.ts`. Lexical search returns 0 hits, triggering a blind exploration loop across dozens of files. Vector databases return vague semantic matches rather than the authoritative implementation.
+   - _HyperSeek's Solution_: **Domain-Driven Retrieval (DDR)** and the **Ubiquitous Language Mapper (ULM)** (`src/ontology.mjs`). Mapped business terms and team jargon resolve directly to canonical code anchors with a **1.50x deterministic affinity boost** or Stage 3 Fallback Probe in **0.009ms** — bridging product terminology to code with **zero prompt tokens burned**.
 
 ---
 
 ## 💡 Primary Use Cases
 
 ### 1. Autonomous AI Agent Workspace Orientation
+
 Instead of grepping blind or reading large directory trees into the prompt context, AI agents query `hseek` first to locate exact files, classes, and architectural specifications:
+
 ```bash
 # JSON output gives agents relevance scores, summaries, and token match ratios:
 hseek search --json "user subscription billing checkout" --limit 5
 ```
 
 ### 2. Refactoring & Dependency Impact Analysis
+
 Before modifying or deprecating a shared utility or API endpoint, agents inspect what depends on it:
+
 ```bash
 # Inspect both inbound and outbound dependencies:
 hseek refs src/services/billing.ts
 ```
 
 ### 3. Cross-Session Agent Memory & Relevance Learning
+
 When an agent confirms a canonical implementation or identifies noisy test fixtures, it persists this learning to disk so future agent turns benefit:
+
 ```bash
 # 1.3x positive boost on future matching queries:
 hseek feedback src/auth/jwt.ts "Canonical JWT validation handler" --positive --query "jwt token validation"
@@ -60,20 +66,26 @@ hseek feedback test/mocks/jwt-mock.ts "Mock test fixture" --negative --query "jw
 ```
 
 ### 4. Surgical In-Place Metadata Annotation
+
 AI agents tag files with domain ownership, deprecation status, or architectural tiers in `< 2ms` without rebuilding the index:
+
 ```bash
 hseek annotate src/legacy/payment.ts status deprecated
 hseek search --filter "status=deprecated" "payment" --json
 ```
 
 ### 5. Multi-Repo & Monorepo Topology Discovery
+
 Understand boundaries, languages, and cross-package dependencies across large monorepos or multi-repo trees:
+
 ```bash
 hseek manifest
 ```
 
 ### 6. Domain-Driven Retrieval & Ubiquitous Language Mapping
+
 Bridge the vocabulary gap between business concepts, team jargon, and technical code identifiers. When an agent or developer searches for business concepts (e.g. `"theme preference"`, `"chargeback hold"`), HyperSeek resolves canonical code anchors (`useTheme`, `applyChargebackHold`) with a **1.50x deterministic affinity boost** or zero-hit Fallback Probe without relying on heavy vector models or external APIs:
+
 ```bash
 # Initialize domain ontology with a standard preset (ai, fintech, web, health, ecommerce, devops, hyperseek):
 hseek domain init --preset=hyperseek
@@ -86,7 +98,9 @@ hseek domain check
 ```
 
 ### 7. Plain-Language Architecture Explainer & Studio Workbench
+
 Deconstruct complex codebases into 4 cognitive layers (L0 Executive summary & plain analogies, L1 Subsystem architecture, L2 Symbol call logic & data flows, L3 Domain ubiquitous language). Compile a zero-dependency, 100% offline interactive Tri-Pane Studio Workbench with real SVG execution data flows, or render ANSI cognitive trees directly in the terminal:
+
 ```bash
 # Launch interactive Studio Workbench in your default browser:
 hseek explain --ui
@@ -142,6 +156,7 @@ creates an index, installs agent skills, and creates or updates agent instructio
 After publication to npm, `npx hyperseek` and `npm install -g hyperseek` will also be available.
 
 ### 2. Essential Commands
+
 ```bash
 # 1. Autonomous onboarding wizard: auto-detects topology (Monorepo, Microservices, Wiki),
 #    pre-injects hyperseek.config.json, installs agent skills in .agents/skills/,
@@ -196,33 +211,22 @@ hyperseek explain src/engine.mjs
 
 ---
 
-## 📚 Interactive Documentation Site
+## 📚 Documentation
 
-HyperSeek features a production-ready interactive **Docusaurus** documentation website complete with live interactive React playgrounds (Tokenizer & BM25F Calculator), AI assistant integration guides (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`), token economics, benchmarks, and library API references:
-
-```bash
-# Start the live documentation site locally (http://localhost:3000):
-npm run docs
-
-# Build production static documentation website:
-npm run docs:build
-
-# Preview built documentation site:
-npm run docs:serve
-```
+Run `hseek docs` for the CLI reference, `hseek docs guide` for the full guide, or `hseek --help` for command help.
 
 ---
 
 ## 📊 Comparison: Why HyperSeek?
 
-| Capability | Naive Regex Grep / Find | Vector DBs / Embeddings | **HyperSeek** |
-| :--- | :---: | :---: | :---: |
-| **Multi-Word Relevance** | Poor (literal substring only) | Good (probabilistic semantic) | **Excellent (BM25F + Phrase N-Grams)** |
-| **Query Latency** | Slow (scans entire disk) | 50ms – 500ms (API / Matrix multiply) | **< 1 ms search step; ~70–100ms per CLI call on a small repo, ~400ms–1.2s at ~32,000 files** |
-| **Dependencies** | None | High (PyTorch, SQLite, ONNX, Python) | **Zero (Native Node.js Standard Library)** |
-| **Offline Support** | 100% | Often requires API or model weights | **100% Offline** |
-| **Reference Graph** | No | No | **Yes (Bidirectional Inbound & Outbound)** |
-| **Agent Token Cost** | High (reads full files) | Medium (chunk payloads) | **90%+ Reduction (Concise summaries & links)** |
+| Capability               |    Naive Regex Grep / Find    |       Vector DBs / Embeddings        |                                        **HyperSeek**                                         |
+| :----------------------- | :---------------------------: | :----------------------------------: | :------------------------------------------------------------------------------------------: |
+| **Multi-Word Relevance** | Poor (literal substring only) |    Good (probabilistic semantic)     |                            **Excellent (BM25F + Phrase N-Grams)**                            |
+| **Query Latency**        |   Slow (scans entire disk)    | 50ms – 500ms (API / Matrix multiply) | **< 1 ms search step; ~70–100ms per CLI call on a small repo, ~400ms–1.2s at ~32,000 files** |
+| **Dependencies**         |             None              | High (PyTorch, SQLite, ONNX, Python) |                          **Zero (Native Node.js Standard Library)**                          |
+| **Offline Support**      |             100%              | Often requires API or model weights  |                                       **100% Offline**                                       |
+| **Reference Graph**      |              No               |                  No                  |                          **Yes (Bidirectional Inbound & Outbound)**                          |
+| **Agent Token Cost**     |    High (reads full files)    |       Medium (chunk payloads)        |                        **90%+ Reduction (Concise summaries & links)**                        |
 
 ---
 
@@ -231,21 +235,18 @@ npm run docs:serve
 Two independent write-ups measure HyperSeek against `grep`, `ripgrep`, `find`, and `glob` at
 different scales:
 
-| Report | Scope | Headline result |
-| :--- | :--- | :--- |
-| [`website/docs/13-benchmarks.md`](website/docs/13-benchmarks.md) | Single repo (389 files) + multi-repo workspace (32,091 files), strict + semantic queries, vs. `rg`/`grep`/`find`/`glob` | Semantic/concept queries: 100% Top-5 recall for HyperSeek vs. 0 hits for the other four tools. At 32K files: HyperSeek 400ms–1.2s per call, `rg` 800ms–1.15s, BSD `grep` times out (>120s). |
-| [`website/docs/14-case-study-multi-repo.md`](website/docs/14-case-study-multi-repo.md) | ~50-repo, ~32,000-file workspace, pre-1.2.0 build | Documents the `prepareIndex()` scaling ceiling (~5–6s/call) that motivated the v1.2.0 query-driven rewrite, plus a still-current note on partial-match scoring producing confident-looking results even when a literal phrase doesn't exist anywhere in the corpus. |
+| Report                | Scope                                                                                                                   | Headline result                                                                                                                                                                                                                                                     |
+| :-------------------- | :---------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tool comparison       | Single repo (389 files) + multi-repo workspace (32,091 files), strict + semantic queries, vs. `rg`/`grep`/`find`/`glob` | Semantic/concept queries: 100% Top-5 recall for HyperSeek vs. 0 hits for the other four tools. At 32K files: HyperSeek 400ms–1.2s per call, `rg` 800ms–1.15s, BSD `grep` times out (>120s).                                                                         |
+| Multi-repo case study | ~50-repo, ~32,000-file workspace, pre-1.2.0 build                                                                       | Documents the `prepareIndex()` scaling ceiling (~5–6s/call) that motivated the v1.2.0 query-driven rewrite, plus a still-current note on partial-match scoring producing confident-looking results even when a literal phrase doesn't exist anywhere in the corpus. |
 
-Read the case study first for the *why* behind the v1.2.0 engine change; read the tool-comparison
-report for head-to-head numbers against `rg`/`grep`/`find`/`glob` on the current engine. Both
-reports use anonymized/synthetic file and query names — no real project or company names are
-reproduced in either document.
+These historical reports used anonymized/synthetic file and query names and are not included in this repository.
 
 ---
 
 ## 🛠️ CLI Quickstart & Reference
 
-Run `hseek docs` (or `hseek --help`) in your terminal, or browse the complete [CLI Reference](website/docs/07-cli-reference.md).
+Run `hseek docs` (or `hseek --help`) in your terminal for the CLI reference.
 
 ### 5-Command Quickstart
 
@@ -266,7 +267,8 @@ hseek symbols src/services/auth.ts
 hseek explain --ui
 ```
 
-For the complete flag reference and syntax documentation across all 15 commands, see the [CLI Reference Guide](website/docs/07-cli-reference.md) or run:
+For the complete flag reference and syntax documentation across all 15 commands, run:
+
 ```bash
 hseek docs
 ```
@@ -318,9 +320,7 @@ for (const { score, entry } of results) {
    file) workspaces. v1.2.0 instead pre-tokenizes per-field token strings and persists
    corpus-wide BM25F statistics (average field lengths) at index-build time, so a search call
    scans only for the actual query terms instead of rebuilding global state from scratch. See
-   the header comment in `src/engine.mjs` and
-   [`website/docs/14-case-study-multi-repo.md`](website/docs/14-case-study-multi-repo.md)
-   for the before/after context.
+   the header comment in `src/engine.mjs` for the before/after context.
 
 ---
 
@@ -334,6 +334,7 @@ npm test
 ```
 
 ### Verification Dimensions
+
 - **Lexical & Linguistic Analysis:** Identifier splitting (`camelCase`, `PascalCase`, acronyms), NFKD Unicode diacritics (`café`, `résumé`, `über`), stopword elimination, and word-boundary safety.
 - **Deterministic Parsing:** Safe extraction of YAML frontmatter, Byte Order Mark (`\uFEFF`), JSDoc docstrings with shebangs (`#!/...`), corrupted JSON fail-soft, and import/wikilink references.
 - **AST Symbol & Intra-File Call Chains:** Declarations (classes, functions, methods) and caller-callee invocation trees mapped in a single pass without external compilers or heavy AST runtimes.
@@ -341,10 +342,6 @@ npm test
 - **Reference Graph:** Bidirectional dependency tracing, circular dependency resolution (`A -> B -> A`), self-referential links, and broken-reference filtering.
 - **False-Positive Defenses:** Word-boundary token matching (preventing `log` matching inside `dialog` or `catalog`) and partial-match ratio tracking (`match_ratio < 1.0`) so agents avoid common-word traps.
 - **Autonomous Feedback & Annotation:** 1.3x positive boost, 0.5x negative penalty precision, and `< 2ms` in-place metadata writes (`annotateEntry`).
-
-For full methodology, edge-case breakdown, and execution logs, see the [v2.0.0 Release Report](website/docs/24-release-report-v2-0-0.md).
-
----
 
 ## 📄 License
 

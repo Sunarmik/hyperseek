@@ -6,7 +6,8 @@ export const CLI_COMMAND_SPECS = [
   {
     name: "search",
     syntax: "hseek search <query>",
-    summary: "Searches the workspace index using the BM25F query-driven search engine.",
+    summary:
+      "Searches the workspace index using the BM25F query-driven search engine.",
     examples: [
       '# Basic semantic search\nhseek search "BM25F scoring"',
       '# Output structured JSON for AI agent parsing\nhseek search "reference graph" --json',
@@ -14,57 +15,112 @@ export const CLI_COMMAND_SPECS = [
       '# Limit result count (default: 10)\nhseek search --limit 5 "tokenizer"',
     ],
     flags: [
-      { flag: "--json", description: "Format results as a JSON array (ideal for agents and tooling)." },
-      { flag: "--table, -t", description: "Format results as a clean Markdown table." },
-      { flag: "--limit, -l <N>", description: "Limit top results returned (default: 10)." },
-      { flag: "--category, -c <name>", description: "Filter by folder category." },
-      { flag: "--filter \"key=val\"", description: "Filter by custom metadata key-value pair." },
-      { flag: "--body-cap <N>", description: "Max characters of file body indexed for search (default: 12000)." },
-      { flag: "--category-depth <N>", description: "Number of path segments used to derive category (default: 1)." },
-      { flag: "--explain-ontology", description: "Print transparent diagnostics on matched domain entities, code anchors, and score multipliers." },
-      { flag: "--no-domain", description: "Bypass domain re-ranking and fallback probes (runs pure lexical BM25F ranking)." },
-      { flag: "--root <path>", description: "Specify workspace root directory." },
+      {
+        flag: "--json",
+        description:
+          "Format results as a JSON array (ideal for agents and tooling).",
+      },
+      {
+        flag: "--table, -t",
+        description: "Format results as a clean Markdown table.",
+      },
+      {
+        flag: "--limit, -l <N>",
+        description: "Limit top results returned (default: 10).",
+      },
+      {
+        flag: "--category, -c <name>",
+        description: "Filter by folder category.",
+      },
+      {
+        flag: '--filter "key=val"',
+        description: "Filter by custom metadata key-value pair.",
+      },
+      {
+        flag: "--body-cap <N>",
+        description:
+          "Max characters of file body indexed for search (default: 12000).",
+      },
+      {
+        flag: "--category-depth <N>",
+        description:
+          "Number of path segments used to derive category (default: 1).",
+      },
+      {
+        flag: "--explain-ontology",
+        description:
+          "Print transparent diagnostics on matched domain entities, code anchors, and score multipliers.",
+      },
+      {
+        flag: "--no-domain",
+        description:
+          "Bypass domain re-ranking and fallback probes (runs pure lexical BM25F ranking).",
+      },
+      {
+        flag: "--root <path>",
+        description: "Specify workspace root directory.",
+      },
     ],
     note: "Detailed card view with match percentages, snippets, custom metadata, and reference counts is the default output format whenever `--json` or `--table` is not specified.",
   },
   {
     name: "index",
     syntax: "hseek index [dir]",
-    summary: "Rebuilds or incrementally updates `hyperseek.json` for the given directory (default: current working directory). Unchanged files are skipped via SHA-1 content hashing.",
-    examples: ["# Index current workspace\nhseek index", "# Index specific target path\nhseek index /path/to/project"],
+    summary:
+      "Rebuilds or incrementally updates `hyperseek.json` for the given directory (default: current working directory). Unchanged files are skipped via SHA-1 content hashing.",
+    examples: [
+      "# Index current workspace\nhseek index",
+      "# Index specific target path\nhseek index /path/to/project",
+    ],
   },
   {
     name: "update",
     syntax: "hseek update [dir]",
-    summary: "Alias for `hseek index [dir]` — same incremental, annotation-preserving rebuild. Both commands construct the engine against the resolved target directory before reading `hyperseek.config.json`, so `hseek index <dir>` and `hseek update <dir>` are guaranteed to produce identical index contents given the same target directory and config file.",
-    examples: ["# Equivalent to `hseek index /path/to/project`\nhseek update /path/to/project"],
+    summary:
+      "Alias for `hseek index [dir]` — same incremental, annotation-preserving rebuild. Both commands construct the engine against the resolved target directory before reading `hyperseek.config.json`, so `hseek index <dir>` and `hseek update <dir>` are guaranteed to produce identical index contents given the same target directory and config file.",
+    examples: [
+      "# Equivalent to `hseek index /path/to/project`\nhseek update /path/to/project",
+    ],
   },
   {
     name: "init",
     syntax: "hseek init [dir]",
-    summary: "Bootstraps `hyperseek.json` and configures AI agent orientation instructions in the workspace (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/hyperseek.mdc`, and `.github/copilot-instructions.md`).",
+    summary:
+      "Bootstraps `hyperseek.json` and configures AI agent orientation instructions in the workspace (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/hyperseek.mdc`, and `.github/copilot-instructions.md`).",
     examples: ["hseek init"],
   },
   {
     name: "manifest",
     syntax: "hseek manifest [repo]",
-    summary: "Displays the workspace manifest table showing repositories, file counts, primary languages, and test/doc coverage.",
-    examples: ["# View workspace manifest\nhseek manifest", "# Output manifest as JSON\nhseek manifest --json"],
+    summary:
+      "Displays the workspace manifest table showing repositories, file counts, primary languages, and test/doc coverage.",
+    examples: [
+      "# View workspace manifest\nhseek manifest",
+      "# Output manifest as JSON\nhseek manifest --json",
+    ],
     flags: [
       { flag: "--json", description: "Output manifest as JSON." },
-      { flag: "--root <path>", description: "Specify workspace root directory." },
+      {
+        flag: "--root <path>",
+        description: "Specify workspace root directory.",
+      },
     ],
   },
   {
     name: "annotate",
     syntax: "hseek annotate <file> <field> <value>",
-    summary: "Surgically writes a custom metadata annotation directly into `hyperseek.json` without requiring a full workspace re-index. The annotation is immediately searchable.",
-    examples: ["hseek annotate src/engine.mjs owner core-team\n# Output: ✅ Annotated src/engine.mjs: owner = core-team"],
+    summary:
+      "Surgically writes a custom metadata annotation directly into `hyperseek.json` without requiring a full workspace re-index. The annotation is immediately searchable.",
+    examples: [
+      "hseek annotate src/engine.mjs owner core-team\n# Output: ✅ Annotated src/engine.mjs: owner = core-team",
+    ],
   },
   {
     name: "feedback",
-    syntax: 'hseek feedback <file> ["note"] [--positive|--negative] [--query "q"]',
-    summary: "Records an agent learning signal and persistent note to `hyperseek-feedback.json`. Notes are also appended to `custom.agent_notes` in `hyperseek.json`.",
+    syntax:
+      'hseek feedback <file> ["note"] [--positive|--negative] [--query "q"]',
+    summary:
+      "Records an agent learning signal and persistent note to `hyperseek-feedback.json`. Notes are also appended to `custom.agent_notes` in `hyperseek.json`.",
     examples: [
       '# Add positive feedback signal to boost rank by 1.3x on matching query\nhseek feedback src/engine.mjs "Core search scoring logic" --positive --query "bm25f scoring"',
       '# Add negative feedback signal to penalize rank by 0.5x on query\nhseek feedback docs/old-spec.md "Deprecated documentation" --negative --query "spec architecture"',
@@ -74,14 +130,16 @@ export const CLI_COMMAND_SPECS = [
   {
     name: "refs",
     syntax: "hseek refs <file>",
-    summary: "Displays inbound links (who references this file) and outbound links (what this file references) from the reference graph.",
+    summary:
+      "Displays inbound links (who references this file) and outbound links (what this file references) from the reference graph.",
     examples: ["hseek refs src/engine.mjs"],
   },
   {
     name: "symbols",
     aliases: ["sym"],
     syntax: "hseek symbols <file>",
-    summary: "Displays declared symbols (classes, functions, methods) and intra-file invocation call chains for any JavaScript, TypeScript, or Python file.",
+    summary:
+      "Displays declared symbols (classes, functions, methods) and intra-file invocation call chains for any JavaScript, TypeScript, or Python file.",
     examples: [
       "hseek symbols src/parser.mjs\n# Output:\n# 📦 Symbol & Call Map for: src/parser.mjs\n#    Declared Symbols (9):\n#      • parseYamlFrontmatter\n#      • extractReferences\n#      • parseMarkdown\n#      • extractSymbolsAndCalls\n#      • parseCode\n#      • parseJson\n#    Intra-File Calls (3 callers):\n#      extractReferences ──> [findJsonPointers]\n#      parseMarkdown ──> [parseYamlFrontmatter]\n#      parseCode ──> [extractSymbolsAndCalls]",
       "# Machine-readable JSON output for AI agents:\nhseek symbols src/parser.mjs --json",
@@ -90,7 +148,8 @@ export const CLI_COMMAND_SPECS = [
   {
     name: "explain",
     syntax: "hseek explain [scope] [options]",
-    summary: "Generates a multi-layered architectural explanation and interactive Studio Workbench for the entire repository or a scoped sub-tree. Deconstructs complex codebases into 4 cognitive tiers:\n- **L0: Executive Summary & Plain Analogies**: Plain-language metaphors, non-technical mental models, and architectural intent.\n- **L1: Subsystem Architecture**: Major pillars, module groupings, responsibilities, and directional dependency flows.\n- **L2: Implementation & Data Flows**: Real execution pipelines, concrete AST symbol invocations, input/output data contracts, and caller/callee trees.\n- **L3: Ubiquitous Language & Domain Ontologies**: Business capability mappings, team jargon, and canonical code anchors.",
+    summary:
+      "Generates a multi-layered architectural explanation and interactive Studio Workbench for the entire repository or a scoped sub-tree. Deconstructs complex codebases into 4 cognitive tiers:\n- **L0: Executive Summary & Plain Analogies**: Plain-language metaphors, non-technical mental models, and architectural intent.\n- **L1: Subsystem Architecture**: Major pillars, module groupings, responsibilities, and directional dependency flows.\n- **L2: Implementation & Data Flows**: Real execution pipelines, concrete AST symbol invocations, input/output data contracts, and caller/callee trees.\n- **L3: Ubiquitous Language & Domain Ontologies**: Business capability mappings, team jargon, and canonical code anchors.",
     examples: [
       "# Launch interactive Studio Workbench in browser:\nhseek explain --ui",
       "# Serve studio workbench on custom port:\nhseek explain --serve 8080",
@@ -100,44 +159,87 @@ export const CLI_COMMAND_SPECS = [
       "# Structured cognitive JSON for autonomous AI agents:\nhseek explain --json",
     ],
     flags: [
-      { flag: "--ui", description: "Compiles and opens the interactive Studio Workbench in your default web browser." },
-      { flag: "--serve [port]", description: "Starts a zero-dependency local HTTP preview server (default: `http://127.0.0.1:3000`)." },
-      { flag: "--out <path>", description: "Exports a standalone, 100% offline air-gapped HTML file with zero external CDNs or network fetches." },
-      { flag: "--diff [ref]", description: "Scopes architectural analysis strictly to files changed in git diff (e.g., `HEAD~1`, `main`)." },
-      { flag: "--depth <1-4>", description: "Caps explanation depth rendered in terminal (1: Executive, 2: Subsystems, 3: Execution Pipelines, 4: Domain)." },
-      { flag: "--category, -c <cat>", description: "Filters analysis to a specific directory or architectural subsystem." },
-      { flag: "--json", description: "Outputs deterministic machine-readable cognitive JSON schema for AI agents and LLM prompts." },
-      { flag: "--root <path>", description: "Specify workspace root directory." },
+      {
+        flag: "--ui",
+        description:
+          "Compiles and opens the interactive Studio Workbench in your default web browser.",
+      },
+      {
+        flag: "--serve [port]",
+        description:
+          "Starts a zero-dependency local HTTP preview server (default: `http://127.0.0.1:3000`).",
+      },
+      {
+        flag: "--out <path>",
+        description:
+          "Exports a standalone, 100% offline air-gapped HTML file with zero external CDNs or network fetches.",
+      },
+      {
+        flag: "--diff [ref]",
+        description:
+          "Scopes architectural analysis strictly to files changed in git diff (e.g., `HEAD~1`, `main`).",
+      },
+      {
+        flag: "--depth <1-4>",
+        description:
+          "Caps explanation depth rendered in terminal (1: Executive, 2: Subsystems, 3: Execution Pipelines, 4: Domain).",
+      },
+      {
+        flag: "--category, -c <cat>",
+        description:
+          "Filters analysis to a specific directory or architectural subsystem.",
+      },
+      {
+        flag: "--json",
+        description:
+          "Outputs deterministic machine-readable cognitive JSON schema for AI agents and LLM prompts.",
+      },
+      {
+        flag: "--root <path>",
+        description: "Specify workspace root directory.",
+      },
     ],
   },
   {
     name: "domain",
     syntax: "hseek domain <subcommand> [options]",
-    summary: "Manages Domain-Driven Retrieval (DDR) and Ubiquitous Language Mappings (ULM) stored in `hyperseek-domain.json`. Bridges business terms, team jargon, and ticket acronyms with concrete code anchors and architectural concepts.",
+    summary:
+      "Manages Domain-Driven Retrieval (DDR) and Ubiquitous Language Mappings (ULM) stored in `hyperseek-domain.json`. Bridges business terms, team jargon, and ticket acronyms with concrete code anchors and architectural concepts.",
     subcommands: [
       {
         title: "hseek domain init [--preset=<type>] [--force]",
-        description: "Scaffolds starter `hyperseek-domain.json`. Available presets:\n- `ai`: Artificial intelligence prompt engineering, model inference, RAG pipelines, and agentic workflows.\n- `hyperseek` (or `hseek`): HyperSeek search engine terminology (`bm25f_ranking`, `ubiquitous_language_mapping`, `symbol_call_graph`, `incremental_index_cache`).\n- `fintech`: Payment processing, ledger reconciliation, fraud detection, and KYC compliance.\n- `web`: User authentication, session management, dark mode theming, and responsive UI.\n- `ecommerce`: Shopping cart, checkout pipelines, inventory reservation, and order fulfillment.\n- `health`: EHR records, patient triage, clinical claims, and HIPAA audit logging.\n- `devops`: Container deployment, CI/CD pipelines, cluster autoscaling, and secrets management.",
-        examples: ["# Initialize domain ontology with a standard preset:\nhseek domain init --preset=hyperseek\nhseek domain init --preset=ai"],
+        description:
+          "Scaffolds starter `hyperseek-domain.json`. Available presets:\n- `ai`: Artificial intelligence prompt engineering, model inference, RAG pipelines, and agentic workflows.\n- `hyperseek` (or `hseek`): HyperSeek search engine terminology (`bm25f_ranking`, `ubiquitous_language_mapping`, `symbol_call_graph`, `incremental_index_cache`).\n- `fintech`: Payment processing, ledger reconciliation, fraud detection, and KYC compliance.\n- `web`: User authentication, session management, dark mode theming, and responsive UI.\n- `ecommerce`: Shopping cart, checkout pipelines, inventory reservation, and order fulfillment.\n- `health`: EHR records, patient triage, clinical claims, and HIPAA audit logging.\n- `devops`: Container deployment, CI/CD pipelines, cluster autoscaling, and secrets management.",
+        examples: [
+          "# Initialize domain ontology with a standard preset:\nhseek domain init --preset=hyperseek\nhseek domain init --preset=ai",
+        ],
       },
       {
         title: "hseek domain add <entity> [options]",
-        description: "Registers or updates a domain entity mapping:\n- `--definition <text>`: Description of the business capability.\n- `--business <terms>`: Comma-separated user story / business terminology.\n- `--jargon <terms>`: Comma-separated internal project codenames, ticket acronyms, or legacy terms.\n- `--arch <concepts>`: Comma-separated high-level design abstractions or class patterns.\n- `--anchors <symbols>`: Comma-separated concrete function/method/class identifiers.",
-        examples: ['hseek domain add payment_reconciliation \\\n  --definition "Merchant settlement and daily ledger balancing" \\\n  --business "merchant payout,daily reconciliation,disbursement" \\\n  --jargon "PROJECT-LEDGER,payout-batch" \\\n  --arch "ReconciliationEngine,LedgerManager" \\\n  --anchors "reconcileDailyLedger,processDisbursements"'],
+        description:
+          "Registers or updates a domain entity mapping:\n- `--definition <text>`: Description of the business capability.\n- `--business <terms>`: Comma-separated user story / business terminology.\n- `--jargon <terms>`: Comma-separated internal project codenames, ticket acronyms, or legacy terms.\n- `--arch <concepts>`: Comma-separated high-level design abstractions or class patterns.\n- `--anchors <symbols>`: Comma-separated concrete function/method/class identifiers.",
+        examples: [
+          'hseek domain add payment_reconciliation \\\n  --definition "Merchant settlement and daily ledger balancing" \\\n  --business "merchant payout,daily reconciliation,disbursement" \\\n  --jargon "PROJECT-LEDGER,payout-batch" \\\n  --arch "ReconciliationEngine,LedgerManager" \\\n  --anchors "reconcileDailyLedger,processDisbursements"',
+        ],
       },
       {
         title: "hseek domain list [--json]",
-        description: "Lists all registered entities, their definitions, business terms, code anchors, and acronyms.",
-        examples: ["# Formatted terminal overview:\nhseek domain list\n\n# Agent-readable JSON output:\nhseek domain list --json"],
+        description:
+          "Lists all registered entities, their definitions, business terms, code anchors, and acronyms.",
+        examples: [
+          "# Formatted terminal overview:\nhseek domain list\n\n# Agent-readable JSON output:\nhseek domain list --json",
+        ],
       },
       {
         title: "hseek domain check",
-        description: "Audits domain ontology integrity against indexed codebase symbols:\n- Identifies **verified anchors** matching codebase symbols.\n- Flags **dead anchors** that no longer exist (detects refactoring drift).\n- Emits **keyword warnings** for single-word polysemy risks.",
+        description:
+          "Audits domain ontology integrity against indexed codebase symbols:\n- Identifies **verified anchors** matching codebase symbols.\n- Flags **dead anchors** that no longer exist (detects refactoring drift).\n- Emits **keyword warnings** for single-word polysemy risks.",
         examples: ["hseek domain check"],
       },
       {
         title: "hseek domain remove <entity>",
-        description: "Deletes a domain entity mapping from `hyperseek-domain.json`.",
+        description:
+          "Deletes a domain entity mapping from `hyperseek-domain.json`.",
         examples: ["hseek domain remove payment_reconciliation"],
       },
     ],
@@ -151,25 +253,29 @@ export const CLI_COMMAND_SPECS = [
   {
     name: "schema",
     syntax: "hseek schema",
-    summary: "Outputs the JSON Schema specification for index and search result payloads.",
+    summary:
+      "Outputs the JSON Schema specification for index and search result payloads.",
     examples: ["hseek schema"],
   },
   {
     name: "agent",
     syntax: "hseek agent",
-    summary: "Prints optimized prompt instructions for AI coding assistants (Claude Code, Cursor, Copilot, Antigravity) explaining when and how to call `hseek`. (Alias: `hseek protocol`).",
+    summary:
+      "Prints optimized prompt instructions for AI coding assistants (Claude Code, Cursor, Copilot, Antigravity) explaining when and how to call `hseek`. (Alias: `hseek protocol`).",
     examples: ["hseek agent"],
   },
   {
     name: "cheat",
     syntax: "hseek cheat",
-    summary: "Prints a quick CLI cheatsheet and command recipes. (Alias: `hseek cheatsheet`).",
+    summary:
+      "Prints a quick CLI cheatsheet and command recipes. (Alias: `hseek cheatsheet`).",
     examples: ["hseek cheat"],
   },
   {
     name: "docs",
     syntax: "hseek docs [topic]",
-    summary: "Displays in-terminal documentation. Available topics: `guide` (full manual), `cli` / `reference` (command manual), `agent` (protocol), `cheat` (cheatsheet), `schema` (JSON schema).",
+    summary:
+      "Displays in-terminal documentation. Available topics: `guide` (full manual), `cli` / `reference` (command manual), `agent` (protocol), `cheat` (cheatsheet), `schema` (JSON schema).",
     examples: ["hseek docs guide"],
   },
 ];
@@ -296,40 +402,92 @@ AGENT & DOCS:
 }
 
 export function getSchemaDoc() {
-  return JSON.stringify({
-    "$schema": "http://json-schema.org/draft-07/schema#",
-    "title": "HyperSeekSearchResults",
-    "type": "array",
-    "items": {
-      "type": "object",
-      "required": ["file", "name", "score", "category", "summary", "keywords", "references", "referenced_by"],
-      "properties": {
-        "file": { "type": "string", "description": "Relative file path from workspace root" },
-        "name": { "type": "string", "description": "Extracted document title, class, or filename" },
-        "score": { "type": "number", "description": "BM25F probabilistic relevance score" },
-        "category": { "type": "string", "description": "Folder or frontmatter category" },
-        "summary": { "type": "string", "description": "First paragraph summary, docstring, or purpose" },
-        "snippet": { "type": "string", "description": "Fallback matched-context excerpt, present only when summary is empty (e.g. code/log files with no docstring)" },
-        "keywords": { "type": "array", "items": { "type": "string" }, "description": "Extracted semantic tokens" },
-        "references": { "type": "array", "items": { "type": "string" }, "description": "Outbound wikilinks, markdown links, or imports" },
-        "referenced_by": { "type": "array", "items": { "type": "string" }, "description": "Inbound files linking to this file" },
-        "domain_matches": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "entity": { "type": "string" },
-              "matched_anchor": { "type": "string" },
-              "multiplier": { "type": "number" }
-            }
+  return JSON.stringify(
+    {
+      $schema: "http://json-schema.org/draft-07/schema#",
+      title: "HyperSeekSearchResults",
+      type: "array",
+      items: {
+        type: "object",
+        required: [
+          "file",
+          "name",
+          "score",
+          "category",
+          "summary",
+          "keywords",
+          "references",
+          "referenced_by",
+        ],
+        properties: {
+          file: {
+            type: "string",
+            description: "Relative file path from workspace root",
           },
-          "description": "Domain-Driven Retrieval affinity boosts applied from hyperseek-domain.json"
+          name: {
+            type: "string",
+            description: "Extracted document title, class, or filename",
+          },
+          score: {
+            type: "number",
+            description: "BM25F probabilistic relevance score",
+          },
+          category: {
+            type: "string",
+            description: "Folder or frontmatter category",
+          },
+          summary: {
+            type: "string",
+            description: "First paragraph summary, docstring, or purpose",
+          },
+          snippet: {
+            type: "string",
+            description:
+              "Fallback matched-context excerpt, present only when summary is empty (e.g. code/log files with no docstring)",
+          },
+          keywords: {
+            type: "array",
+            items: { type: "string" },
+            description: "Extracted semantic tokens",
+          },
+          references: {
+            type: "array",
+            items: { type: "string" },
+            description: "Outbound wikilinks, markdown links, or imports",
+          },
+          referenced_by: {
+            type: "array",
+            items: { type: "string" },
+            description: "Inbound files linking to this file",
+          },
+          domain_matches: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                entity: { type: "string" },
+                matched_anchor: { type: "string" },
+                multiplier: { type: "number" },
+              },
+            },
+            description:
+              "Domain-Driven Retrieval affinity boosts applied from hyperseek-domain.json",
+          },
+          is_fallback: {
+            type: "boolean",
+            description:
+              "True if result was located via Zero-Hit Fallback Probe",
+          },
+          fallback_anchor: {
+            type: "string",
+            description: "Target code anchor used in Zero-Hit Fallback Probe",
+          },
         },
-        "is_fallback": { "type": "boolean", "description": "True if result was located via Zero-Hit Fallback Probe" },
-        "fallback_anchor": { "type": "string", "description": "Target code anchor used in Zero-Hit Fallback Probe" }
-      }
-    }
-  }, null, 2);
+      },
+    },
+    null,
+    2,
+  );
 }
 
 export function getFullGuide() {
@@ -372,8 +530,8 @@ ranking and contiguous bi-gram phrase acceleration.
 * hyperseek search <query> [options]
   Performs sub-millisecond retrieval once the index is loaded into memory; a full CLI call
   (index load + search) typically costs ~70-100ms on a small repo and ~400ms-1.2s on a large
-  (~30,000-file) multi-repo workspace. See website/docs/13-benchmarks.md for
-  head-to-head numbers against grep/ripgrep/find/glob at both scales.
+  (~30,000-file) multi-repo workspace. Performance varies with the workspace
+  and environment.
   Options:
     --table, -t          Format as a clean markdown table
     --json               Format as JSON for programmatic consumption
@@ -447,7 +605,9 @@ export function renderCliReference({ commandsOnly = false } = {}) {
 
   for (let i = 0; i < CLI_COMMAND_SPECS.length; i++) {
     const cmd = CLI_COMMAND_SPECS[i];
-    const aliasSuffix = cmd.aliases ? ` (alias: \`${cmd.aliases.map((a) => `hseek ${a}`).join("`, `")}\`)` : "";
+    const aliasSuffix = cmd.aliases
+      ? ` (alias: \`${cmd.aliases.map((a) => `hseek ${a}`).join("`, `")}\`)`
+      : "";
     out += `\n### \`${cmd.syntax}\`${aliasSuffix}\n${cmd.summary}\n\n`;
 
     if (cmd.examples && cmd.examples.length > 0) {

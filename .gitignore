@@ -4,10 +4,8 @@ coverage/
 .DS_Store
 *.log
 
-# Docusaurus website build artifacts
-website/.docusaurus/
-website/build/
-website/node_modules/
+# Local documentation website
+website/
 
 # Generated HyperSeek state (rebuild with `hseek index`; never commit)
 hyperseek.json

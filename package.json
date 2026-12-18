@@ -21,11 +21,7 @@
     "check:static": "node scripts/ci/static.mjs",
     "prepare:hooks": "node scripts/install-hooks.mjs",
     "update:readme": "node scripts/update-readme-date.mjs",
-    "version": "npm run update:readme && git add README.md",
-    "docs": "npm --prefix website start",
-    "docs:dev": "npm --prefix website start",
-    "docs:build": "npm --prefix website run build",
-    "docs:serve": "npm --prefix website run serve"
+    "version": "npm run update:readme && git add README.md"
   },
   "keywords": [
     "search",
