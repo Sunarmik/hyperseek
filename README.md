@@ -120,42 +120,37 @@ hseek explain --out ./studio.html
 
 ### 1. Install From Git
 
-Requirements: Git and Node.js 18 or later. HyperSeek has no runtime dependencies; npm is not required.
+Requirements: Git and Node.js 18 or later. Use npm to install the CLI globally; HyperSeek has no runtime dependencies.
 
-Clone the repository, then run the CLI from the project you want to search:
+Clone the repository and install the CLI:
 
 ```bash
 git clone https://github.com/Sunarmik/hyperseek.git "$HOME/hyperseek"
-cd /path/to/your/project
-node "$HOME/hyperseek/bin/hyperseek.mjs" search "authentication session" --json
+cd "$HOME/hyperseek"
+npm install -g .
 ```
 
-On Windows PowerShell, use the same commands with `cd C:\path\to\your\project`. Use the absolute path to the cloned
-`bin/hyperseek.mjs` if you chose a different directory.
-
-On macOS or Linux, optionally add the `hseek` and `hyperseek` commands to your current shell:
+Then run `hseek` from the project you want to search:
 
 ```bash
-mkdir -p "$HOME/.local/bin"
-ln -s "$HOME/hyperseek/bin/hyperseek.mjs" "$HOME/.local/bin/hseek"
-ln -s "$HOME/hyperseek/bin/hyperseek.mjs" "$HOME/.local/bin/hyperseek"
-export PATH="$HOME/.local/bin:$PATH"
-hseek --version
+cd /path/to/your/project
+hseek search "authentication session" --json
 ```
 
-Add the `export PATH` line to your shell configuration to make it permanent. Remove the symlinks and clone to uninstall.
+To update the global CLI after pulling changes, rerun `npm install -g .` from the cloned repository. Remove it with
+`npm uninstall -g hyperseek`.
 
 Agents can use the same CLI and request machine-readable results with `--json`:
 
 ```bash
-node "$HOME/hyperseek/bin/hyperseek.mjs" search "database migration" --json --limit 5
-node "$HOME/hyperseek/bin/hyperseek.mjs" refs src/index.js --json
+hseek search "database migration" --json --limit 5
+hseek refs src/index.js --json
 ```
 
 Run `node "$HOME/hyperseek/bin/hyperseek.mjs" init` from a target project only when you want to configure it: `init`
 creates an index, installs agent skills, and creates or updates agent instruction files in that project.
 
-After publication to npm, `npx hyperseek` and `npm install -g hyperseek` will also be available.
+After publication to npm, `npm install -g hyperseek` will also install the published package.
 
 ### 2. Essential Commands
 
