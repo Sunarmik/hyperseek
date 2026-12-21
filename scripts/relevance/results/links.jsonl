@@ -1,0 +1,8 @@
+{"repo":"keycloak","term":"Birch Lantern","file":"services/src/main/java/org/keycloak/authentication/authenticators/browser/UsernamePasswordForm.java","initial":"ambiguous","state":"unreviewed","lines":[41],"review":true}
+{"repo":"posthog","term":"Violet Mile","file":"posthog/models/annotation.py","initial":"unreviewed","state":"unreviewed","lines":[7],"review":true}
+{"repo":"Rocket.Chat","term":"Silver Harbor","file":"apps/meteor/app/lib/server/functions/archiveRoom.ts","initial":"missing","state":"unreviewed","lines":[8],"review":true}
+{"repo":"metabase","term":"Orchid Bridge","file":"docs/configuring-metabase/email.md","initial":"unreviewed","state":"unreviewed","lines":[64],"review":true}
+{"repo":"keycloak","term":"OTP credential","file":"services/src/main/java/org/keycloak/credential/OTPCredentialProvider.java","initial":"ambiguous","state":"unreviewed","lines":[41],"review":true}
+{"repo":"posthog","term":"organization feature","file":"posthog/models/organization.py","initial":"unreviewed","state":"unreviewed","lines":[70],"review":true}
+{"repo":"Rocket.Chat","term":"pin message","file":"apps/meteor/app/message-pin/server/pinMessage.ts","initial":"unreviewed","state":"unreviewed","lines":[47],"review":true}
+{"repo":"metabase","term":"caching query results","file":"docs/configuring-metabase/caching.md","initial":"unreviewed","state":"unreviewed","lines":[8],"review":true}

@@ -19,6 +19,7 @@ Running `rg -il 'logout' -g '*.java' | wc -l` at the original Keycloak root retu
 
 **Demo scope.** The banking example and Check A used a synthetic demo only. “How do we hold a payment” moved from notes.md to settlement.ts in that demo. I renamed the entity to settlement_reserve after the dispute query failed. That is tuning on the example. “Withheld” still missed without a matching alias. The segment_47, queue_9 and workflow_v3 scenario is fictional and was never measured.
 
+For the four-group comparison, see [agent results and limitations](AGENT-PILOT.md). The initial run favored prompt injection. The required-lookup rerun favored lookup. Both differences in the rerun involved file argument errors. The [structured rerun](AGENT-PILOT.md#one-structured-record-in-both-arms) had no invalid paths and tied on evidence-backed answers.
 
 ## Scope and evidence
 
