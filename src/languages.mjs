@@ -227,27 +227,43 @@ function extractJsTsReferences(content) {
 // Built-in Language Strategies
 // -----------------------------------------------------------------------------
 
+// Indexing consumes unique names. Evidence resolution also needs every
+// declaration offset, including duplicates and multiline signatures. Enable
+// capture indices only for that consumer, keeping normal indexing lightweight.
+function declarations(content, onDeclaration) {
+  const symbols = new Set();
+  const seen = onDeclaration && new Set();
+  function scan(pattern, excluded = [], group = 0) {
+    const regex = onDeclaration ? new RegExp(pattern.source, pattern.flags + "d") : pattern;
+    for (const match of content.matchAll(regex)) {
+      const index = group || match.findIndex((name, i) => i > 0 && name);
+      const name = match[index];
+      if (!name || excluded.includes(name)) continue;
+      if (onDeclaration) {
+        // A method and a function pattern may capture the same token.
+        const offset = match.indices[index][0];
+        if (!seen.has(offset)) onDeclaration(name, offset);
+        seen.add(offset);
+      }
+      symbols.add(name);
+    }
+  }
+  return { symbols, scan };
+}
+
 export const javaScriptStrategy = {
   id: "javascript",
   name: "JavaScript",
   extensions: [".js", ".mjs", ".cjs", ".jsx"],
   isCode: true,
   parseDocstring: extractCStyleDocstring,
-  extractSymbolsAndCalls(content) {
-    const symbols = new Set();
+  extractSymbolsAndCalls(content, _filePath, onDeclaration) {
+    const { symbols, scan } = declarations(content, onDeclaration);
     const declRegex = /(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(|(?:export\s+)?class\s+([A-Za-z0-9_$]+)|(?:export\s+)?(?:const|let|var)\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z0-9_$]+)\s*=>|(?:export\s+)?(?:const|let|var)\s+([A-Za-z0-9_$]+)\s*=\s*function\b/g;
-    for (const m of content.matchAll(declRegex)) {
-      const sym = m[1] || m[2] || m[3] || m[4];
-      if (sym) symbols.add(sym);
-    }
+    scan(declRegex);
 
     const methodRegex = /^\s{2,4}(?:async\s+)?([A-Za-z0-9_$]+)\s*\([^)]*\)\s*\{/gm;
-    for (const m of content.matchAll(methodRegex)) {
-      const sym = m[1];
-      if (sym && !["if", "for", "while", "switch", "catch"].includes(sym)) {
-        symbols.add(sym);
-      }
-    }
+    scan(methodRegex, ["if", "for", "while", "switch", "catch"]);
 
     const symbolList = Array.from(symbols);
     const calls = resolveIntraFileCalls(content, symbolList);
@@ -262,21 +278,13 @@ export const typeScriptStrategy = {
   extensions: [".ts", ".mts", ".cts", ".tsx"],
   isCode: true,
   parseDocstring: extractCStyleDocstring,
-  extractSymbolsAndCalls(content) {
-    const symbols = new Set();
+  extractSymbolsAndCalls(content, _filePath, onDeclaration) {
+    const { symbols, scan } = declarations(content, onDeclaration);
     const declRegex = /(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(|(?:export\s+)?class\s+([A-Za-z0-9_$]+)|(?:export\s+)?interface\s+([A-Za-z0-9_$]+)|(?:export\s+)?type\s+([A-Za-z0-9_$]+)\s*=|(?:\bexport\s+)?enum\s+([A-Za-z0-9_$]+)|(?:export\s+)?(?:const|let|var)\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)(?:\s*:\s*[\w$.<>[\]| ]+)?|[A-Za-z0-9_$]+)\s*=>|(?:export\s+)?(?:const|let|var)\s+([A-Za-z0-9_$]+)\s*=\s*function\b/g;
-    for (const m of content.matchAll(declRegex)) {
-      const sym = m[1] || m[2] || m[3] || m[4] || m[5] || m[6] || m[7];
-      if (sym) symbols.add(sym);
-    }
+    scan(declRegex);
 
     const methodRegex = /^\s{2,4}(?:async\s+)?(?:public|private|protected|readonly|\s)*([A-Za-z0-9_$]+)\s*\([^)]*\)\s*(?::\s*[^{]+)?\{/gm;
-    for (const m of content.matchAll(methodRegex)) {
-      const sym = m[1];
-      if (sym && !["if", "for", "while", "switch", "catch"].includes(sym)) {
-        symbols.add(sym);
-      }
-    }
+    scan(methodRegex, ["if", "for", "while", "switch", "catch"]);
 
     const symbolList = Array.from(symbols);
     const calls = resolveIntraFileCalls(content, symbolList);
@@ -291,13 +299,10 @@ export const pythonStrategy = {
   extensions: [".py"],
   isCode: true,
   parseDocstring: extractPythonDocstring,
-  extractSymbolsAndCalls(content) {
-    const symbols = new Set();
-    const declMatches = content.matchAll(/^(?:async\s+)?def\s+([A-Za-z0-9_]+)\s*\(|^class\s+([A-Za-z0-9_]+)/gm);
-    for (const m of declMatches) {
-      const sym = m[1] || m[2];
-      if (sym) symbols.add(sym);
-    }
+  extractSymbolsAndCalls(content, _filePath, onDeclaration) {
+    const { symbols, scan } = declarations(content, onDeclaration);
+    const declRegex = /^(?:async\s+)?def\s+([A-Za-z0-9_]+)\s*\(|^class\s+([A-Za-z0-9_]+)/gm;
+    scan(declRegex);
 
     const symbolList = Array.from(symbols);
     const calls = resolveIntraFileCalls(content, symbolList, true);
@@ -321,22 +326,15 @@ export const javaStrategy = {
   extensions: [".java"],
   isCode: true,
   parseDocstring: extractCStyleDocstring,
-  extractSymbolsAndCalls(content) {
-    const symbols = new Set();
+  extractSymbolsAndCalls(content, _filePath, onDeclaration) {
+    const { symbols, scan } = declarations(content, onDeclaration);
     // Classes, interfaces, records, enums
     const typeRegex = /\b(?:class|interface|record|enum)\s+([A-Za-z0-9_]+)/g;
-    for (const m of content.matchAll(typeRegex)) {
-      if (m[1]) symbols.add(m[1]);
-    }
+    scan(typeRegex);
 
     // Method declarations with optional modifiers (supports public, protected, private, static, final, package-private)
     const methodRegex = /^\s*(?:(?:public|protected|private|static|final|abstract|synchronized|native|default)\s+)*(?:<[^>]+>\s+)?(?:[A-Za-z0-9_<>[\]]+\s+)?([A-Za-z0-9_]+)\s*\([^;\n{]*\)\s*(?:throws\s+[^{]+)?\{/gm;
-    for (const m of content.matchAll(methodRegex)) {
-      const sym = m[1];
-      if (sym && !["if", "for", "while", "switch", "catch", "synchronized", "class", "interface", "record", "enum"].includes(sym)) {
-        symbols.add(sym);
-      }
-    }
+    scan(methodRegex, ["if", "for", "while", "switch", "catch", "synchronized", "class", "interface", "record", "enum"]);
 
     const symbolList = Array.from(symbols);
     const calls = resolveIntraFileCalls(content, symbolList);
@@ -359,19 +357,15 @@ export const kotlinStrategy = {
   extensions: [".kt", ".kts"],
   isCode: true,
   parseDocstring: extractCStyleDocstring,
-  extractSymbolsAndCalls(content) {
-    const symbols = new Set();
+  extractSymbolsAndCalls(content, _filePath, onDeclaration) {
+    const { symbols, scan } = declarations(content, onDeclaration);
     // Functions: fun foo(...)
     const funRegex = /\b(?:suspend\s+)?fun\s+(?:<[^>]+>\s+)?([A-Za-z0-9_]+)\s*\(/g;
-    for (const m of content.matchAll(funRegex)) {
-      if (m[1]) symbols.add(m[1]);
-    }
+    scan(funRegex);
 
     // Classes, interfaces, objects
     const classRegex = /\b(?:data\s+|sealed\s+|enum\s+|open\s+|abstract\s+)?(?:class|interface|object)\s+([A-Za-z0-9_]+)/g;
-    for (const m of content.matchAll(classRegex)) {
-      if (m[1]) symbols.add(m[1]);
-    }
+    scan(classRegex);
 
     const symbolList = Array.from(symbols);
     const calls = resolveIntraFileCalls(content, symbolList);
@@ -408,19 +402,15 @@ export const rustStrategy = {
     }
     return extractCStyleDocstring(content);
   },
-  extractSymbolsAndCalls(content) {
-    const symbols = new Set();
+  extractSymbolsAndCalls(content, _filePath, onDeclaration) {
+    const { symbols, scan } = declarations(content, onDeclaration);
     // Functions: fn foo(...)
     const fnRegex = /\b(?:pub(?:\([^)]+\))?\s+)?(?:async\s+)?(?:const\s+)?fn\s+([A-Za-z0-9_]+)\s*(?:<[^>]+>)?\s*\(/g;
-    for (const m of content.matchAll(fnRegex)) {
-      if (m[1]) symbols.add(m[1]);
-    }
+    scan(fnRegex);
 
     // Types: struct, enum, trait, union
     const typeRegex = /\b(?:pub(?:\([^)]+\))?\s+)?(?:struct|enum|trait|union)\s+([A-Za-z0-9_]+)/g;
-    for (const m of content.matchAll(typeRegex)) {
-      if (m[1]) symbols.add(m[1]);
-    }
+    scan(typeRegex);
 
     const symbolList = Array.from(symbols);
     const calls = resolveIntraFileCalls(content, symbolList);
@@ -447,19 +437,15 @@ export const goStrategy = {
   extensions: [".go"],
   isCode: true,
   parseDocstring: extractCStyleDocstring,
-  extractSymbolsAndCalls(content) {
-    const symbols = new Set();
+  extractSymbolsAndCalls(content, _filePath, onDeclaration) {
+    const { symbols, scan } = declarations(content, onDeclaration);
     // Functions and methods: func (r *Receiver) Method(...) or func Function(...)
     const funcRegex = /\bfunc\s+(?:\([^)]+\)\s+)?([A-Za-z0-9_]+)\s*\(/g;
-    for (const m of content.matchAll(funcRegex)) {
-      if (m[1]) symbols.add(m[1]);
-    }
+    scan(funcRegex);
 
     // Types: type Name struct / type Name interface
     const typeRegex = /\btype\s+([A-Za-z0-9_]+)\s+(?:struct|interface)\b/g;
-    for (const m of content.matchAll(typeRegex)) {
-      if (m[1]) symbols.add(m[1]);
-    }
+    scan(typeRegex);
 
     const symbolList = Array.from(symbols);
     const calls = resolveIntraFileCalls(content, symbolList);
@@ -492,22 +478,15 @@ export const cCppStrategy = {
   extensions: [".c", ".cpp", ".cc", ".cxx", ".h", ".hpp"],
   isCode: true,
   parseDocstring: extractCStyleDocstring,
-  extractSymbolsAndCalls(content) {
-    const symbols = new Set();
+  extractSymbolsAndCalls(content, _filePath, onDeclaration) {
+    const { symbols, scan } = declarations(content, onDeclaration);
     // Structs, classes, unions, enums
     const typeRegex = /\b(?:class|struct|union|enum)\s+([A-Za-z0-9_]+)/g;
-    for (const m of content.matchAll(typeRegex)) {
-      if (m[1]) symbols.add(m[1]);
-    }
+    scan(typeRegex);
 
     // Functions and methods with optional specifiers: static, inline, virtual, constexpr, const, etc.
     const funcRegex = /^\s*(?:(?:static|inline|virtual|constexpr|consteval|explicit|friend|extern)\s+)*(?:(?:const|unsigned|signed|struct|class|enum)\s+)?([A-Za-z0-9_:<>[\]*&]+)\s+(?:[A-Za-z0-9_]+::)?([A-Za-z0-9_]+)\s*\([^;{]*\)(?:\s*(?:const|noexcept|override|final))*\s*\{/gm;
-    for (const m of content.matchAll(funcRegex)) {
-      const sym = m[2];
-      if (sym && !["if", "for", "while", "switch", "catch", "sizeof", "return", "case"].includes(sym)) {
-        symbols.add(sym);
-      }
-    }
+    scan(funcRegex, ["if", "for", "while", "switch", "catch", "sizeof", "return", "case"], 2);
 
     const symbolList = Array.from(symbols);
     const calls = resolveIntraFileCalls(content, symbolList);
@@ -795,7 +774,7 @@ export class LanguageRegistry {
    * @param {string} filePath
    * @returns {{ symbols: string[], calls: Record<string, string[]> }}
    */
-  extractSymbolsAndCalls(content, filePath) {
+  extractSymbolsAndCalls(content, filePath, onDeclaration) {
     if (!content || typeof content !== "string" || !filePath || typeof filePath !== "string") {
       return { symbols: [], calls: {} };
     }
@@ -807,7 +786,7 @@ export class LanguageRegistry {
     }
 
     if (typeof strategy.extractSymbolsAndCalls === "function") {
-      return strategy.extractSymbolsAndCalls(content, filePath);
+      return strategy.extractSymbolsAndCalls(content, filePath, onDeclaration);
     }
 
     return { symbols: [], calls: {} };

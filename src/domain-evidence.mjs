@@ -5,7 +5,6 @@ import {
   REVIEW_VERSION, digest, meaningDigest, fingerprint, compareReview, validFingerprint,
 } from "./domain-review.mjs";
 import { scanWorkspace } from "./scanner.mjs";
-import { extractSymbolsAndCalls } from "./parser.mjs";
 import { defaultLanguageRegistry } from "./languages.mjs";
 import { writeJsonAtomic } from "./store.mjs";
 import { id, localPath, parseReference, relativeFile, text } from "./domain-schema.mjs";
@@ -111,38 +110,42 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
     const bytes = fs.readFileSync(source);
     const body = bytes.toString("utf8");
     const md = defaultLanguageRegistry.getByExtension(entry.ext)?.id === "markdown";
+    const positions = new Map();
+    let symbols = [];
+    if (!md && needsSymbols(body)) {
+      const offsets = [];
+      ({ symbols } = defaultLanguageRegistry.extractSymbolsAndCalls(body, file, (name, offset) => {
+        if (wanted.has(name.toLowerCase())) offsets.push({ name, offset });
+      }));
+      // Strategies run several patterns. Walk the text once in source order.
+      let line = 1, cursor = 0;
+      for (const { name, offset } of offsets.sort((a, b) => a.offset - b.offset)) {
+        while (cursor < offset) if (body[cursor++] === "\n") line++;
+        if (!positions.has(name)) positions.set(name, []);
+        positions.get(name).push(line);
+      }
+    }
     const record = {
       file,
       digest: digest(bytes),
       md,
       headings: md ? headings(body) : [],
-      symbols: !md && needsSymbols(body) ? extractSymbolsAndCalls(body, file).symbols : [],
+      symbols, positions,
     };
     parsed.set(file, record);
     return record;
   }
 
-  // The search parser returns unique names. Recheck individual declarations
-  // so two overloads in the same file cannot silently become one review hit.
-  function locations(record, symbol, occurrence) {
+  function hasOccurrence(record, ref) {
     const body = fs.readFileSync(localPath(root, record.file));
     if (digest(body) !== record.digest) throw new Error("File changed during lookup. Retry the command.");
-    const lines = [];
-    for (const [i, line] of body.toString("utf8").split(/\r?\n/).entries()) {
-      if (!line.includes(symbol)) continue;
-      if (occurrence) {
-        if (i + 1 === occurrence && line.split(/[^\p{L}\p{N}_$]+/u).includes(symbol)) lines.push(i + 1);
-        continue;
-      }
-      for (const fragment of line.split(/(?<=[;}])/)) {
-        if (extractSymbolsAndCalls(fragment, record.file).symbols.includes(symbol)) lines.push(i + 1);
-      }
-    }
-    return lines;
+    const line = body.toString("utf8").split(/\r?\n/)[ref.line - 1];
+    return line?.split(/[^\p{L}\p{N}_$]+/u).includes(ref.symbol);
   }
 
   function resolve(ref) {
     const hits = [];
+    let unresolved = false;
     const candidates = ref.file ? [ref.file] : files().keys();
     for (const file of candidates) {
       const record = inspect(file);
@@ -152,16 +155,16 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
         if (!record.md) return { ...ref, state: "unsupported", hits };
         for (const h of record.headings) if (h.name === ref.heading) add({ line: h.line });
       } else if (ref.line) {
-        for (const line of locations(record, ref.symbol, ref.line)) add({ symbol: ref.symbol, line });
+        if (hasOccurrence(record, ref)) add({ symbol: ref.symbol, line: ref.line });
       } else if (ref.symbol) {
         const name =
           ref.role === "anchor"
             ? record.symbols.find((s) => s.toLowerCase() === ref.symbol.toLowerCase())
             : record.symbols.includes(ref.symbol) && ref.symbol;
         if (name) {
-          const lines = ref.role === "anchor" ? [] : locations(record, name);
-          if (!lines.length) add({ symbol: name });
-          for (const line of lines) add({ symbol: name, line });
+          if (ref.role === "anchor") add({ symbol: name });
+          else if (!record.positions.has(name)) unresolved = true;
+          else for (const line of record.positions.get(name)) add({ symbol: name, line });
         } else if (ref.role === "anchor") {
           if (path.parse(file).name.toLowerCase() === ref.symbol.toLowerCase()) add({});
           else
@@ -172,6 +175,7 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
         }
       } else add({});
     }
+    if (unresolved) return { ...ref, state: "unsupported", hits };
     let state = hits.length === 1 ? "found" : hits.length ? "ambiguous" : "missing";
     if (!hits.length && ref.file && !files().has(ref.file) && fs.existsSync(localPath(root, ref.file))) {
       state = "unsupported";

@@ -229,7 +229,9 @@ export function agentHandoff({status, entities}) {
     const links = [];
     if (state === "unchanged") {
       for (const ref of evidence) {
-        const [{file, line = 1}] = ref.hits;
+        if (ref.hits.length !== 1) continue;
+        const [{file, line = ref.role === "policy" && !ref.heading ? 1 : undefined}] = ref.hits;
+        if (!Number.isSafeInteger(line) || line < 1) continue;
         const key = JSON.stringify([file, line]);
         if (!reads.has(key)) {
           reads.set(key, packet.reads.length);

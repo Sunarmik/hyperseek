@@ -406,3 +406,40 @@ test("acronym aliases are reviewed only for the entities they can activate",t=>{
   fs.writeFileSync(file,JSON.stringify(data));
   assert.equal(json("show","HP").entities[0].rules[0].state,"changed");
 });
+
+test("whole-file declarations preserve exact multiline positions and duplicates", t=>{
+  const {write,ok,cli,json}=setup(t);
+  write("src/ledger.ts","\n".repeat(60)+"export const reserveFunds = (\n amount: number\n) => amount;");
+  ok("add","reserve","--rule-id","R","--rule","Reserve","--implementation","src/ledger.ts#reserveFunds");
+  ok("review","reserve","--reviewer","Sam");
+  assert.deepEqual(json("show","--agent","reserve").reads,[{file:"src/ledger.ts",line:61}]);
+  const method="  reserveFunds(\n  amount: number\n  ) { return amount; }\n";
+  write("src/ledger.ts","class A {\n"+method+"}\nclass B {\n"+method+"}\n");
+  const rule=json("show","reserve").entities[0].rules[0];
+  assert.equal(rule.state,"ambiguous");
+  assert.deepEqual(rule.evidence[0].hits.map(h=>h.line),[2,7]);
+  assert.notEqual(cli("review","reserve","--reviewer","Sam").status,0);
+  assert.deepEqual(json("show","--agent","reserve").reads,[]);
+});
+
+test("declaration offsets reflect the identifier capture in every built-in code strategy", async ()=>{
+  const {defaultLanguageRegistry:registry}=await import("../src/languages.mjs");
+  for (const [ext,body] of Object.entries({
+    js:"export function\n  target() {}",ts:"export const\n  target = (\n a: string\n) => a;",
+    java:"public void\n  target() {}",cpp:"int\n  target() {}",kt:"fun\n  target() {}",
+    rs:"pub fn\n  target() {}",go:"func\n  target() {}",py:"\nclass target:"
+  })) {
+    const declarations=[];
+    const result=registry.extractSymbolsAndCalls(body,"fixture."+ext,(name,offset)=>declarations.push([name,offset]));
+    assert.ok(result.symbols.includes("target"),ext);
+    assert.deepEqual(declarations,[["target",body.indexOf("target")]],ext);
+  }
+});
+
+test("a declaration without a known line never defaults to line one", async ()=>{
+  const {agentHandoff}=await import("../src/cli/domain-knowledge.mjs");
+  const record={role:"implementation",selector:"declaration",hits:[{file:"service.ts"}]};
+  const rule={id:"R",state:"unchanged",evidence:[record]};
+  const result=agentHandoff({status:"found",entities:[{id:"order",rules:[rule]}]});
+  assert.deepEqual(result.reads,[]);
+});
