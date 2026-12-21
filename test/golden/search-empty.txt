@@ -50,7 +50,7 @@ domain SUBCOMMANDS:
   init [--preset=<type>] Initialize hyperseek-domain.json (ai, fintech, web, health, ecommerce, devops, hyperseek)
   add <entity> [options] Add domain entity mapping (--anchors, --business, --jargon, --arch)
   list                   List registered domain entities, business terms, and anchors
-  show <id or phrase>    Show rules and current evidence [--scope name] [--json | --markdown]
+  show <id or phrase>    Show rules and current evidence [--scope name] [--agent | --json | --markdown]
   refs <file>            Find linked entities [--symbol name]
   impact <file or id>    Follow declared dependencies
   gaps                   Show missing links, changes and open questions

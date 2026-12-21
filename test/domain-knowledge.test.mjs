@@ -11,7 +11,7 @@ function setup(t) {
   const { dir, cleanup } = createTempWorkspace();
   t.after(cleanup);
   function cli(...args) {
-    return spawnSync(process.execPath, [bin, "domain", ...args, "--root", dir], { encoding: "utf8" });
+    return spawnSync(process.execPath, [bin, "domain", "--root", dir, ...args], { encoding: "utf8" });
   }
   function ok(...args) {
     const r = cli(...args);
@@ -296,4 +296,43 @@ test("a corrupt review is never silently replaced or used by ordinary search", a
   assert.equal(new DomainOntology(dir).matchEntities(["hold", "payment"], "hold payment")[0].name, "hold");
   assert.notEqual(cli("review", "hold", "--reviewer", "Taylor").status, 0);
   assert.equal(fs.readFileSync(file, "utf8"), "{");
+});
+
+test("agent handoff keeps file and line separate and withholds unsafe or stale reads", t=>{
+  const {ok,write,cli}=setup(t);
+  const run=(...args)=>JSON.parse(ok("show","--agent",...args));
+  assert.deepEqual(run("unmapped").reads,[]);
+  ok("add","hold","--business","hold payment","--scope","settlement","--rule-id","R",
+    "--rule","Reserve disputed amount","--implementation","src/ledger.ts#reserveFunds","--open","Release date?");
+  const show=()=>run("hold a payment");
+  assert.equal(show().rules[0].state,"unreviewed");
+  assert.deepEqual(show().reads,[]);
+  ok("review","hold","--reviewer","Sam");
+  assert.deepEqual(show().reads,[{file:"src/ledger.ts",line:1}]);
+  assert.equal(show().rules[0].execution,"unknown");
+  assert.deepEqual(show().rules[0].open,["Release date?"]);
+  ok("add","card","--scope","cards","--business","hold payment");
+  assert.equal(show().status,"ambiguous");
+  assert.deepEqual(show().reads,[]);
+  assert.equal(run("hold payment","--scope","settlement").reads.length,1);
+  write("src/ledger.ts","export function reserveFunds() { return false; }");
+  assert.equal(run("hold").rules[0].state,"changed");
+  assert.deepEqual(run("hold").reads,[]);
+  assert.notEqual(cli("remove","hold","--agent").status,0);
+  assert.equal(run("hold").status,"found");
+});
+
+test("agent records keep repeated links and spaces safe across multiline stories",t=>{
+  const {write,ok,cli}=setup(t);
+  write("docs/Settlement terms.md","# Payout\n## Payment holds\n");
+  for(const id of ["A","B"]) {
+    ok("add","reserve","--business","hold payment","--rule-id",id,"--rule","Hold funds",
+      "--source","docs/Settlement terms.md","--heading","Payment holds");
+  }
+  ok("review","reserve","--reviewer","Taylor");
+  const story="As a merchant,\nI want to hold a payment\n--remove reserve";
+  const result=JSON.parse(ok("show","--agent","--",story));
+  assert.deepEqual(result.reads,[{file:"docs/Settlement terms.md",line:2}]);
+  assert.deepEqual(result.rules.map(r=>r.links[0].readIndex),[0,0]);
+  assert.equal(cli("show","reserve","--agent","--markdown").status,1);
 });

@@ -2,6 +2,8 @@
  * HyperSeek In-Terminal Documentation & Agent Protocol System
  * Provides comprehensive terminal manuals, agent instructions, cheatsheets, and schemas.
  */
+import { DOMAIN_GUIDANCE } from "./templates.mjs";
+
 export const CLI_COMMAND_SPECS = [
   {
     name: "search",
@@ -232,7 +234,7 @@ export const CLI_COMMAND_SPECS = [
       },
       {
         title: "hseek domain show <id or phrase> [--scope name]",
-        description: "Show matching terms, owners, rules, current links and open questions. Specify an ID or scope for ambiguous terms. Use --json for tools or --markdown for a story. A review records file hashes. Test execution remains unknown.",
+        description: "Show matching terms, owners, rules, current links and open questions. Specify an ID or scope for ambiguous terms. Use --agent for reviewed read targets with separate file and line fields, --json for the full record or --markdown for a story. A review records file hashes. Test execution remains unknown.",
         examples: ['hseek domain show "hold a payment" --scope settlements --markdown'],
       },
       {
@@ -303,6 +305,8 @@ You have access to **HyperSeek** (\`hyperseek\` or shorthand \`hseek\`), an ultr
 semantic search and knowledge graph engine installed globally on this machine.
 
 ## When & How to Use in Every Session
+
+${DOMAIN_GUIDANCE}
 
 1. **Orientation / Cold-Start Discovery:**
    - BEFORE reading entire directories or large files, and before a broad \`grep\`/\`find\` scan:
@@ -592,7 +596,7 @@ ranking and contiguous bi-gram phrase acceleration.
   Displays high-level workspace inventory, package boundaries, languages, and cross-repo dependencies.
 
 * hyperseek domain <subcommand>
-  Use domain show "<story>" --json for rules and sources, then read the cited lines.
+  ${DOMAIN_GUIDANCE}
   Use domain refs <file> and domain impact <file> for declared links, domain gaps for unknowns.
   A matching symbol or unchanged review does not establish that a test passed.
   Maps business terminology and team jargon to canonical code anchors with deterministic affinity boost.

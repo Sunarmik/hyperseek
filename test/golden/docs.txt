@@ -235,7 +235,7 @@ hseek domain list --json
 ```
 
 #### `hseek domain show <id or phrase> [--scope name]`
-Show matching terms, owners, rules, current links and open questions. Specify an ID or scope for ambiguous terms. Use --json for tools or --markdown for a story. A review records file hashes. Test execution remains unknown.
+Show matching terms, owners, rules, current links and open questions. Specify an ID or scope for ambiguous terms. Use --agent for reviewed read targets with separate file and line fields, --json for the full record or --markdown for a story. A review records file hashes. Test execution remains unknown.
 
 ```bash
 hseek domain show "hold a payment" --scope settlements --markdown

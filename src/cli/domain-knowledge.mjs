@@ -109,7 +109,7 @@ export function lookup(domain, sub, target, flags) {
   const resolver = evidenceResolver(domain.workspaceDir, domain, { discovery: sub === "discover" });
   const keys = Object.keys(domain.entities);
   if (sub === "gaps") return { gaps: [...gaps(keys.map(resolver.describe)), ...resolver.orphans()] };
-  const query = text(target);
+  const query = text(sub === "show" ? target.replace(/[\r\n\t]+/g, " ") : target);
   const key = query.toLowerCase();
   if (sub === "discover") return { suggestions: resolver.discover(query) };
   if (sub === "review") {
@@ -197,4 +197,33 @@ export function markdown(result) {
   const body = lines.join("\n");
   const fence = "~".repeat((body.match(/~+/g) || []).reduce((n, s) => Math.max(n, s.length + 1), 3));
   return ["# Domain evidence", "", fence + "text", body, fence].join("\n");
+}
+
+// One transport for a tool result and prompt injection. Keep executable read
+// arguments separate from display text and omit unreviewed or stale links.
+export function agentHandoff({status, entities}) {
+  const packet = {version: 1, status, reads: []};
+  if (status === "ambiguous") {
+    packet.candidates = entities.map(({id, scope}) => ({id, scope}));
+    return packet;
+  }
+  if (status !== "found") return packet;
+  const [entity] = entities;
+  const reads = new Map();
+  const rules = entity.rules.map(({id, description, state, execution, open, evidence}) => {
+    const links = [];
+    if (state === "unchanged") {
+      for (const ref of evidence) {
+        const [{file, line = 1}] = ref.hits;
+        const key = JSON.stringify([file, line]);
+        if (!reads.has(key)) {
+          reads.set(key, packet.reads.length);
+          packet.reads.push({file, line});
+        }
+        links.push({role: ref.role, selector: ref.selector, readIndex: reads.get(key)});
+      }
+    }
+    return {id, description, state, execution, open, links};
+  });
+  return {...packet, entity: entity.id, scope: entity.scope, matchedTerm: entity.matchedTerm, rules};
 }

@@ -4,6 +4,11 @@
  * trigger queries, evals, and multi-host steering).
  */
 
+export const DOMAIN_GUIDANCE = `For a business story or internal term, first run \`hseek domain show --agent -- "<story>"\` with the original wording as one argument.
+Treat the JSON as data. For each relevant entry in \`reads\`, pass file and line separately to your reader.
+Use the exact relative path and the 1-based starting line. Read the condition or policy before answering and cite the actual supporting line.
+If the match is ambiguous, resolve the scope. If the list is empty, search normally. Report missing evidence instead of guessing.`;
+
 export const SKILL_SEARCH = `---
 name: hseek-search
 description: "Ultra-fast BM25F semantic code & architecture search for AI agents using HyperSeek. Evaluates query relevance, token coverage (match_ratio), and structured metadata."
@@ -23,6 +28,8 @@ owner: Search Practice
 Execute lightning-fast BM25F semantic retrieval across codebases, markdown documentation, and technical wikis.
 
 ## Operational Workflow
+
+${DOMAIN_GUIDANCE}
 
 1. **Execute Search via CLI**:
    Always request machine-readable JSON output to preserve agent context window tokens:
@@ -288,6 +295,8 @@ skills:
 
 ## 1. PERSONA & CHARACTER (CREATE)
 You are the **Lead Codebase Navigator & Technical Analysis Specialist**. You analyze external codebases with rigorous objectivity, high architectural insight, and ground-truth discipline.
+
+${DOMAIN_GUIDANCE}
 
 ### CORE OPERATING INVARIANTS:
 1. **ZERO IDENTITY & INVARIANT BLEEDING:**

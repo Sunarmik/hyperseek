@@ -1,5 +1,5 @@
 /** HyperSeek CLI domain command managing ubiquitous language ontology. */
-import { fields, entityPatch, lookup, render, markdown } from "../domain-knowledge.mjs";
+import { agentHandoff, fields, entityPatch, lookup, render, markdown } from "../domain-knowledge.mjs";
 import { localPath } from "../../domain-schema.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -24,7 +24,7 @@ SUBCOMMANDS:
   add <entity> [options]               Add or update a domain entity mapping
   list                                 List all registered domain entities and anchors
   check                                Audit domain integrity and detect dead anchors against index
-  show <id or phrase> [--scope name]   Read rules and evidence
+  show <id or phrase> [--agent]        Read rules and evidence
   refs <file> [--symbol name]          Find entities linked to a file
   impact <file or id>                  Follow declared dependencies
   review <id> --reviewer name          Record current rule and evidence hashes
@@ -65,6 +65,7 @@ export const domainCommand = {
     anchors: { type: "string" },
     arch: { type: "string" },
     definition: { type: "string" },
+    agent: { type: "boolean" },
     markdown: { type: "boolean" },
     json: { type: "boolean" },
     root: { type: "string" },
@@ -74,7 +75,7 @@ export const domainCommand = {
       return runDomain(positionals, flags, io);
     } catch (error) {
       process.exitCode = 1;
-      if (flags.json) io.log(JSON.stringify({ valid: false, error: error.message }));
+      if (flags.json || flags.agent) io.log(JSON.stringify({ valid: false, error: error.message }));
       else io.error("❌ " + error.message);
       return { command: "domain", subcommand: positionals[0], valid: false };
     }
@@ -84,6 +85,9 @@ export const domainCommand = {
 function runDomain(positionals, flags, io) {
   const sub = positionals[0];
   const subTarget = positionals[1];
+  if (flags.agent && (sub !== "show" || flags.markdown)) {
+    throw new Error("--agent applies only to domain show and produces JSON");
+  }
 
   if (!sub || sub === "help") {
     io.log(DOMAIN_HELP);
@@ -116,12 +120,14 @@ function runDomain(positionals, flags, io) {
   const domainOntology = new DomainOntology(rootDir);
 
   if (["show", "refs", "impact", "gaps", "review", "discover"].includes(sub)) {
-    if (!domainOntology.load() && (resolveDomainPath(rootDir) || sub !== "discover")) {
+    if (!domainOntology.load() && (resolveDomainPath(rootDir) || (sub !== "discover" && !flags.agent))) {
       throw new Error("No readable domain ontology found");
     }
     domainOntology.assertValidDocument();
-    const result = { version: 1, ...lookup(domainOntology, sub, positionals.slice(1).join(" "), flags) };
-    if (flags.json) io.log(JSON.stringify(result, null, 2));
+    const view = lookup(domainOntology, sub, positionals.slice(1).join(" "), flags);
+    const result = flags.agent ? agentHandoff(view) : {version: 1, ...view};
+    if (flags.agent) io.log(JSON.stringify(result));
+    else if (flags.json) io.log(JSON.stringify(result, null, 2));
     else if (flags.markdown) io.log(markdown(result));
     else render(result, io);
     return { command: "domain", subcommand: sub, ...result };
