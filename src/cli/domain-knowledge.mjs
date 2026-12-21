@@ -1,3 +1,7 @@
+import { evidenceResolver } from "../domain-evidence.mjs";
+import { relativeFile, text } from "../domain-schema.mjs";
+import { tokenize } from "../tokenizer.mjs";
+
 export const fields = [
   "scope",
   "owner",
@@ -11,6 +15,8 @@ export const fields = [
   "tests",
   "acceptance",
   "open",
+  "reviewer",
+  "symbol",
 ];
 
 export function entityPatch(flags) {
@@ -58,4 +64,137 @@ export function entityPatch(flags) {
     patch.rule = rule;
   }
   return patch;
+}
+
+function references(item) {
+  return [...item.anchors, ...item.rules.flatMap((r) => r.evidence)];
+}
+
+function affectedBy(items, ids) {
+  const affected = new Set(ids);
+  const edges = new Map(items.map((e) => [e.id, new Set(e.relationships.affects)]));
+  for (const item of items) {
+    for (const dep of item.relationships.depends_on || []) edges.get(dep)?.add(item.id);
+  }
+  for (const key of affected) {
+    for (const target of edges.get(key)) if (edges.has(target)) affected.add(target);
+  }
+  return [...affected].sort();
+}
+
+export function gaps(items) {
+  const issues = [];
+  const known = new Set(items.map((e) => e.id));
+  for (const item of items) {
+    const report = (state, detail) => issues.push({ entity: item.id, state, detail });
+    for (const key of item.removedRules) report("orphan", "removed rule " + key);
+    if (!item.owner) report("unspecified", "owner");
+    if (!item.rules.length) report("unspecified", "rules");
+    for (const ref of item.anchors) if (ref.state !== "found") report(ref.state, ref.symbol);
+    for (const target of Object.values(item.relationships).flat()) {
+      if (!known.has(target)) report("missing", "entity " + target);
+    }
+    for (const rule of item.rules) {
+      for (const question of rule.open || []) report("open", rule.id + " " + question);
+      if (rule.state !== "unchanged") report(rule.state, rule.id);
+      for (const key of ["source", "implementation", "tests", "acceptance"]) {
+        if (!rule[key]?.length) report("unspecified", rule.id + " " + key);
+      }
+    }
+  }
+  return issues;
+}
+
+export function lookup(domain, sub, target, flags) {
+  const resolver = evidenceResolver(domain.workspaceDir, domain, { discovery: sub === "discover" });
+  const keys = Object.keys(domain.entities);
+  if (sub === "gaps") return { gaps: [...gaps(keys.map(resolver.describe)), ...resolver.orphans()] };
+  const query = text(target);
+  const key = query.toLowerCase();
+  if (sub === "discover") return { suggestions: resolver.discover(query) };
+  if (sub === "review") {
+    if (!flags.reviewer) throw new Error("Supply --reviewer with the reviewer name");
+    if (!keys.includes(key)) throw new Error("Unknown entity " + key);
+    return { entities: [resolver.review(key, flags.reviewer)] };
+  }
+  if (sub === "show") {
+    const candidates =
+      keys.includes(key) && (!flags.scope || domain.entities[key].scope === flags.scope)
+        ? [{ name: key, matchedTerm: key }]
+        : domain.matchEntities(tokenize(query), query);
+    const entities = candidates
+      .filter((m) => !flags.scope || domain.entities[m.name].scope === flags.scope)
+      .map((m) => ({ ...resolver.describe(m.name), matchedTerm: m.matchedTerm }));
+    return { status: entities.length > 1 ? "ambiguous" : entities.length ? "found" : "missing", entities };
+  }
+  const items = keys.map(resolver.describe);
+  const byId = sub === "impact" && keys.includes(key);
+  const file = byId ? null : relativeFile(query);
+  const entities = items.filter((item) =>
+    byId
+      ? item.id === key
+      : references(item).some(
+          (ref) =>
+            (!flags.symbol || flags.symbol === ref.symbol) &&
+            (ref.file === file || ref.hits.some((h) => h.file === file)),
+        ),
+  );
+  if (sub === "refs") return { entities };
+  return {
+    entities,
+    affected: affectedBy(
+      items,
+      entities.map((e) => e.id),
+    ),
+  };
+}
+
+export function render(result, io) {
+  if (result.gaps) {
+    for (const issue of result.gaps) io.log([issue.entity, issue.state, issue.detail].join(" · "));
+    if (!result.gaps.length) io.log("No recorded gaps.");
+    return;
+  }
+  if (result.suggestions) {
+    for (const s of result.suggestions)
+      io.log([s.file, s.symbol || s.heading, s.matched.join(", ")].join(" · "));
+    if (!result.suggestions.length) io.log("No suggestions.");
+    return;
+  }
+  if (result.status === "ambiguous") io.log("Multiple matches. Use --scope or an entity ID.");
+  if (!result.entities.length) io.log("No matching entities.");
+  function printRef(ref) {
+    const hits = ref.hits.map((h) => h.file + (h.line ? ":" + h.line : ""));
+    io.log(
+      "  " +
+        [ref.role, ref.selector, ref.symbol || ref.heading, ref.state, hits.join(", ") || ref.file]
+          .filter(Boolean)
+          .join(" · "),
+    );
+  }
+  for (const e of result.entities) {
+    io.log([e.id, e.scope, e.owner, e.definition].filter(Boolean).join(" · "));
+    if (e.matchedTerm) io.log("Matched · " + e.matchedTerm);
+    io.log([...e.terms, ...e.jargon].join(", "));
+    for (const [kind, targets] of Object.entries(e.relationships)) io.log(kind + " " + targets.join(", "));
+    if (e.review) io.log("Last review by " + e.review.reviewer + " on " + e.review.reviewedAt);
+    for (const key of e.removedRules) io.log("Removed since review · " + key);
+    e.anchors.forEach(printRef);
+    for (const r of e.rules) {
+      io.log([r.id, r.description, r.state, "test execution unknown"].join(" · "));
+      for (const criterion of r.acceptance || []) io.log("  Acceptance · " + criterion);
+      r.evidence.forEach(printRef);
+      for (const question of r.open || []) io.log("  Open · " + question);
+    }
+  }
+  if (result.affected) io.log("Affected entities · " + result.affected.join(", "));
+}
+
+// A fenced block keeps authored text literal in Git viewers, including HTML.
+export function markdown(result) {
+  const lines = [];
+  render(result, { log: (line) => lines.push(line) });
+  const body = lines.join("\n");
+  const fence = "~".repeat((body.match(/~+/g) || []).reduce((n, s) => Math.max(n, s.length + 1), 3));
+  return ["# Domain evidence", "", fence + "text", body, fence].join("\n");
 }

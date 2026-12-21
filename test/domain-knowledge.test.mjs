@@ -73,3 +73,227 @@ test("unsafe writes leave unreadable and unsupported domains intact", (t) => {
     assert.equal(fs.readFileSync(file, "utf8"), body);
   }
 });
+
+test("domain exposes traceable rules in both directions and detects stale reviews", (t) => {
+  const { dir, write, ok, json, cli } = setup(t);
+  ok(
+    "add",
+    "hold",
+    "--business",
+    "hold payment",
+    "--scope",
+    "settlement",
+    "--owner",
+    "Finance",
+    "--anchors",
+    "reserveFunds",
+    "--rule-id",
+    "R1",
+    "--rule",
+    "Withhold disputed amount",
+    "--source",
+    "docs/policy.md",
+    "--heading",
+    "Payment policy",
+    "--implementation",
+    "reserveFunds",
+    "--tests",
+    "verifyReserve",
+    "--acceptance",
+    "Withhold 100 on a full dispute",
+  );
+  ok("add", "payout", "--depends-on", "hold");
+  ok("add", "card", "--business", "hold payment", "--scope", "cards");
+  assert.equal(json("show", "hold payment").status, "ambiguous");
+  const view = () => json("show", "hold a payment", "--scope", "settlement").entities[0];
+  assert.equal(view().id, "hold");
+  assert.equal(view().owner, "Finance");
+  assert.equal(view().rules[0].description, "Withhold disputed amount");
+  assert.equal(view().rules[0].execution, "unknown");
+  assert.equal(json("refs", "src/ledger.ts", "--symbol", "reserveFunds").entities[0].id, "hold");
+  assert.deepEqual(json("impact", "src/ledger.ts").affected, ["hold", "payout"]);
+  assert.equal(json("refs", "tests/ledger.ts").entities[0].id, "hold");
+  assert.equal(json("refs", "docs/policy.md").entities[0].id, "hold");
+  assert.equal(view().rules[0].state, "unreviewed");
+  ok("review", "hold", "--reviewer", "Sam");
+  assert.equal(view().rules[0].state, "unchanged");
+  const evidence = path.join(dir, ".hyperseek/evidence/hold.json");
+  const saved = fs.readFileSync(evidence);
+  write("src/ledger.ts", "export function reserveFunds() { return false; }");
+  assert.equal(view().rules[0].state, "changed");
+  assert.match(ok("gaps"), /changed/);
+  assert.deepEqual(fs.readFileSync(evidence), saved);
+  write("src/ledger.ts", "export function renamed() {}");
+  assert.equal(view().rules[0].state, "missing");
+  assert.notEqual(cli("review", "hold", "--reviewer", "Sam").status, 0);
+  assert.deepEqual(fs.readFileSync(evidence), saved);
+});
+
+test("domain discovery is read-only and ambiguous or unsafe references never get reviewed", (t) => {
+  const { dir, write, ok, json, cli } = setup(t);
+  write("src/copy.ts", "export function reserveFunds() {}");
+  assert.ok(json("discover", "reserve funds").suggestions.some((x) => x.symbol === "reserveFunds"));
+  assert.equal(fs.existsSync(path.join(dir, "hyperseek-domain.json")), false);
+  ok("add", "hold", "--rule-id", "R", "--rule", "Hold", "--implementation", "reserveFunds");
+  assert.equal(json("show", "hold").entities[0].rules[0].state, "ambiguous");
+  assert.notEqual(cli("review", "hold", "--reviewer", "Sam").status, 0);
+  assert.notEqual(cli("add", "hold", "--rule-id", "R", "--source", "../private.md").status, 0);
+  assert.notEqual(cli("add", "hold", "--rule-id", "R", "--source", "/tmp/private.md").status, 0);
+  fs.symlinkSync(dir, path.join(dir, ".hyperseek"));
+  assert.notEqual(cli("review", "hold", "--reviewer", "Sam").status, 0);
+});
+
+test("qualified evidence, repeated declarations and late headings stay distinct", (t) => {
+  const { write, cli, ok, json } = setup(t);
+  write("src/other.ts", "export function reserveFunds() {}");
+  const policy = "# Title\n## One\n## Two\n## Three\n~~~\n## Last\n~~~\n## Last\n";
+  write("docs/policy.md", policy);
+  ok(
+    "add",
+    "release",
+    "--rule-id",
+    "release",
+    "--rule",
+    "Return held funds",
+    "--source",
+    "docs/policy.md",
+    "--heading",
+    "Last",
+    "--implementation",
+    "src/ledger.ts#reserveFunds",
+    "--open",
+    "When?;Partial amounts?",
+  );
+  const show = () => json("show", "release").entities[0].rules[0];
+  assert.equal(show().evidence[0].hits[0].line, 8);
+  assert.equal(show().evidence[1].hits[0].line, 1);
+  assert.equal(show().state, "unreviewed");
+  assert.match(ok("show", "release", "--markdown"), /Open · Partial amounts/);
+  ok("review", "release", "--reviewer", "Taylor");
+  ok("add", "release", "--rule-id", "release", "--rule", "Return all held funds");
+  assert.equal(show().state, "changed");
+  assert.equal(show().heading, "Last");
+  write("docs/policy.md", policy + "## Last\n");
+  assert.equal(show().state, "ambiguous");
+  write("docs/policy.md", policy);
+  write("src/ledger.ts", "function reserveFunds(x: string) {}\nfunction reserveFunds(x: number) {}");
+  assert.equal(show().state, "ambiguous");
+  assert.notEqual(cli("review", "release", "--reviewer", "Taylor").status, 0);
+  for (const ref of ["../a.ts#f", "src/ledger.ts#", "src/ledger.ts#f#x", "/tmp/x.ts#f"]) {
+    assert.notEqual(cli("add", "release", "--rule-id", "release", "--implementation", ref).status, 0);
+  }
+});
+
+test("impact follows dependency direction through cycles and check sees live drift despite a stale index", (t) => {
+  const { write, ok, json, cli } = setup(t);
+  write(
+    "hyperseek.json",
+    JSON.stringify({ entries: [{ file: "src/ledger.ts", symbols: ["reserveFunds"] }] }),
+  );
+  ok(
+    "add",
+    "hold",
+    "--rule-id",
+    "R",
+    "--rule",
+    "Reserve",
+    "--implementation",
+    "reserveFunds",
+    "--affects",
+    "report",
+  );
+  ok("add", "report", "--affects", "hold");
+  ok("add", "payment", "--depends-on", "hold");
+  ok("review", "hold", "--reviewer", "Casey");
+  assert.deepEqual(json("impact", "hold").affected, ["hold", "payment", "report"]);
+  assert.deepEqual(json("impact", "payment").affected, ["payment"]);
+  assert.equal(json("check").evidenceValid, true);
+  write("src/ledger.ts", "function moved() {}");
+  const result = cli("check", "--json");
+  assert.equal(result.status, 1);
+  assert.equal(JSON.parse(result.stdout).evidenceValid, false);
+  ok("remove", "hold");
+  const issues = json("gaps").gaps;
+  assert.ok(issues.some((g) => g.entity === "hold" && g.state === "orphan"));
+  assert.ok(issues.some((g) => g.entity === "payment" && g.state === "missing"));
+});
+
+test("excluded files and linked directories cannot be evidence or review destinations", (t) => {
+  const { dir, write, cli, ok, json } = setup(t);
+  write("hyperseek.config.json", JSON.stringify({ excludeDirs: ["src"] }));
+  ok("add", "hold", "--rule-id", "R", "--rule", "Reserve", "--implementation", "src/ledger.ts#reserveFunds");
+  assert.equal(json("show", "hold").entities[0].rules[0].state, "unsupported");
+  fs.symlinkSync(path.join(dir, "docs"), path.join(dir, "linked"), "dir");
+  ok("add", "hold", "--rule-id", "R", "--source", "linked/policy.md");
+  assert.notEqual(cli("review", "hold", "--reviewer", "Casey").status, 0);
+  ok("add", "hold", "--rule-id", "R", "--source", "docs/policy.md", "--implementation=");
+  fs.symlinkSync(dir, path.join(dir, ".hyperseek"), "dir");
+  assert.notEqual(cli("review", "hold", "--reviewer", "Casey").status, 0);
+  assert.equal(fs.existsSync(path.join(dir, "evidence")), false);
+});
+
+test("an explicit occurrence checks the whole identifier on the chosen line and never claims a declaration", (t) => {
+  const { ok, write, json, cli } = setup(t);
+  const link = "src/ledger.ts#reserveFunds@2";
+  write("src/ledger.ts", "// wrapper\nreserveFunds(x);\n");
+  ok("add", "hold", "--rule-id", "R", "--rule", "Call reserve", "--implementation", link);
+  const state = () => json("show", "hold").entities[0].rules[0];
+  assert.equal(state().evidence[0].selector, "occurrence");
+  ok("review", "hold", "--reviewer", "Casey");
+  assert.equal(state().state, "unchanged");
+  write("src/ledger.ts", "reserveFunds(x);\nreserveFundsElsewhere(x);\n");
+  assert.equal(state().state, "missing");
+  for (const invalid of ["reserveFunds@2", "src/ledger.ts#reserveFunds@0", "src/ledger.ts#reserveFunds@-1"]) {
+    assert.notEqual(cli("add", "hold", "--rule-id", "R", "--implementation", invalid).status, 0);
+  }
+});
+
+test("malformed optional rules do not disable existing search mappings or allow partial writes", async (t) => {
+  const { DomainOntology } = await import("../src/ontology.mjs");
+  const { dir, write, cli } = setup(t);
+  const body = JSON.stringify({
+    entities: {
+      hold: {
+        business_terms: ["hold payment"],
+        code_anchors: ["reserveFunds"],
+        business_rules: [
+          { id: "R", description: "Reserve" },
+          { id: "R", description: "Duplicate" },
+        ],
+      },
+    },
+  });
+  const file = write("hyperseek-domain.json", body);
+  const domain = new DomainOntology(dir);
+  assert.equal(domain.matchEntities(["hold", "payment"], "hold payment")[0]?.name, "hold");
+  for (const args of [
+    ["show", "hold"],
+    ["add", "hold", "--owner", "Team"],
+    ["remove", "hold"],
+    ["check", "--json"],
+  ]) {
+    assert.notEqual(cli(...args).status, 0);
+    assert.equal(fs.readFileSync(file, "utf8"), body);
+  }
+});
+
+test("a corrupt review is never silently replaced or used by ordinary search", async (t) => {
+  const { DomainOntology } = await import("../src/ontology.mjs");
+  const { dir, write, ok, cli } = setup(t);
+  ok(
+    "add",
+    "hold",
+    "--business",
+    "hold payment",
+    "--rule-id",
+    "R",
+    "--rule",
+    "Reserve",
+    "--implementation",
+    "reserveFunds",
+  );
+  const file = write(".hyperseek/evidence/hold.json", "{");
+  assert.equal(new DomainOntology(dir).matchEntities(["hold", "payment"], "hold payment")[0].name, "hold");
+  assert.notEqual(cli("review", "hold", "--reviewer", "Taylor").status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), "{");
+});

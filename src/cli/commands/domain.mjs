@@ -1,5 +1,5 @@
 /** HyperSeek CLI domain command managing ubiquitous language ontology. */
-import { fields, entityPatch } from "../domain-knowledge.mjs";
+import { fields, entityPatch, lookup, render, markdown } from "../domain-knowledge.mjs";
 import { localPath } from "../../domain-schema.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,12 +17,19 @@ const DOMAIN_HELP = `
 
 USAGE:
   hseek domain <subcommand> [options]
+  show, refs, impact, gaps, review and discover support --json or --markdown
 
 SUBCOMMANDS:
   init [--preset=<type>] [--force]     Initialize starter hyperseek-domain.json (presets: ai, fintech, web, health, ecommerce, devops, hyperseek)
   add <entity> [options]               Add or update a domain entity mapping
   list                                 List all registered domain entities and anchors
   check                                Audit domain integrity and detect dead anchors against index
+  show <id or phrase> [--scope name]   Read rules and evidence
+  refs <file> [--symbol name]          Find entities linked to a file
+  impact <file or id>                  Follow declared dependencies
+  review <id> --reviewer name          Record current rule and evidence hashes
+  gaps                                 List incomplete, missing or changed evidence
+  discover <phrase>                    Suggest local symbols and headings without saving
   remove <entity>                      Remove a domain entity
 
 OPTIONS FOR 'add':
@@ -58,6 +65,7 @@ export const domainCommand = {
     anchors: { type: "string" },
     arch: { type: "string" },
     definition: { type: "string" },
+    markdown: { type: "boolean" },
     json: { type: "boolean" },
     root: { type: "string" },
   },
@@ -106,6 +114,18 @@ function runDomain(positionals, flags, io) {
   }
 
   const domainOntology = new DomainOntology(rootDir);
+
+  if (["show", "refs", "impact", "gaps", "review", "discover"].includes(sub)) {
+    if (!domainOntology.load() && (resolveDomainPath(rootDir) || sub !== "discover")) {
+      throw new Error("No readable domain ontology found");
+    }
+    domainOntology.assertValidDocument();
+    const result = { version: 1, ...lookup(domainOntology, sub, positionals.slice(1).join(" "), flags) };
+    if (flags.json) io.log(JSON.stringify(result, null, 2));
+    else if (flags.markdown) io.log(markdown(result));
+    else render(result, io);
+    return { command: "domain", subcommand: sub, ...result };
+  }
 
   if (sub === "list") {
     const ok = domainOntology.load();
@@ -215,6 +235,18 @@ function runDomain(positionals, flags, io) {
     if (!report.valid) process.exitCode = 1;
 
     if (report.valid && domainOntology.load()) domainOntology.assertValidDocument();
+    if (
+      report.valid &&
+      domainOntology.loaded &&
+      (Object.values(domainOntology.entities).some((e) => e.business_rules || e.relationships) ||
+        fs.existsSync(localPath(rootDir, ".hyperseek/evidence")))
+    ) {
+      report.gaps = lookup(domainOntology, "gaps", null, flags).gaps;
+      report.evidenceValid = !report.gaps.some((g) =>
+        ["missing", "ambiguous", "unsupported", "changed", "orphan"].includes(g.state),
+      );
+      if (!report.evidenceValid) process.exitCode = 1;
+    }
     if (flags.json) {
       io.log(JSON.stringify(report, null, 2));
     } else if (!report.valid) {
@@ -241,7 +273,8 @@ function runDomain(positionals, flags, io) {
         }
       }
 
-      if (
+      if (report.gaps?.length) render(report, io);
+      else if (
         report.deadAnchors.length === 0 &&
         (!report.keywordWarnings || report.keywordWarnings.length === 0)
       ) {
@@ -249,7 +282,7 @@ function runDomain(positionals, flags, io) {
       }
       io.log("");
     }
-    return { command: "domain", subcommand: "check", valid: report.valid };
+    return { command: "domain", subcommand: "check", valid: report.valid && report.evidenceValid !== false };
   }
 
   io.error(`❌ Unknown domain subcommand: '${sub}'. Run 'hseek domain help' for usage.`);

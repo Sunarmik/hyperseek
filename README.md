@@ -103,6 +103,40 @@ hseek search "theme preferences" --explain-ontology
 hseek domain check
 ```
 
+#### Use business rules in a story or code review
+
+This payment example is synthetic. To try it in an empty, temporary directory with the local CLI, create a policy, an implementation and a test reference.
+
+```sh
+mkdir -p docs src tests
+printf '%s\n' '# Settlement rules' 'Withhold the disputed amount.' > docs/policy.md
+printf '%s\n' 'export function reserveFunds(amount) { return amount; }' > src/ledger.ts
+printf '%s\n' 'export function verifyReserve() { /* pending */ }' > tests/ledger.ts
+
+hseek domain add hold --business "hold payment,withheld payment" --jargon "Birch Hold" \
+  --owner Payments --scope settlements --anchors reserveFunds \
+  --rule-id R1 --rule "Withhold the disputed amount from the payout." \
+  --source docs/policy.md --heading "Settlement rules" \
+  --implementation "src/ledger.ts#reserveFunds" --tests "tests/ledger.ts#verifyReserve" \
+  --acceptance "Withhold 100 on a full dispute of 100" \
+  --open "When does the hold end?;How do partial disputes work?"
+hseek domain add payout --depends-on hold
+hseek domain show "hold a payment" --scope settlements --markdown
+hseek domain refs src/ledger.ts --symbol reserveFunds
+hseek domain impact src/ledger.ts --json
+hseek domain discover "reserve funds"
+hseek domain review hold --reviewer Sam
+printf '\n' >> src/ledger.ts
+hseek domain gaps
+```
+
+A BA or PO can share the Markdown output in a story. An engineer can follow the links back to source. After the last edit, R1 shows as changed. The test in this example is empty. Its existence proves nothing about coverage. Release timing and partial disputes remain open.
+
+- `add` edits only supplied fields in the existing v1 domain file. Lists replace the previous list. Use `--business=` to clear terms. Repeat `--rule-id` on a later invocation to edit that rule. Separate criteria and open questions with semicolons. Use comma-separated IDs for `--depends-on` and `--affects`. Impact follows those declared relationships, including cycles, and includes the starting entities.
+- `show` accepts an ID or matches existing terminology. Use `--scope` or an ID to distinguish meanings. Supply the relevant `show --markdown` output to an agent with the story and ask it to check the cited lines. Use `--json` for automation. These lookups read current workspace files, respecting scanner exclusions and configured filters. Bare symbols and anchors can require a full scan. Discovery suggests shared words only and saves nothing.
+- Prefer `file#symbol` for declarations. The language parsers are heuristic. If a name is overloaded or unsupported, `file#symbol@42` checks only for that identifier on line 42, even in comments. It is labeled an occurrence. Markdown sources accept an exact ATX heading outside a fenced block. Missing, ambiguous or unsupported evidence blocks review.
+- `review` writes the latest reviewer name, timestamp and hashes to `.hyperseek/evidence/<id>.json`. Keep snapshots with the domain file in version control for history. A reviewer name is self-reported. A whole-file edit can flag unrelated changes. The command never executes tests or infers policy compliance. `gaps` lists incomplete records without needing an index. `check` also audits indexed anchors and returns nonzero for broken, changed or orphaned rule evidence. Review files have no role in search scoring.
+
 ### 7. Plain-Language Architecture Explainer & Studio Workbench
 
 Deconstruct complex codebases into 4 cognitive layers (L0 Executive summary & plain analogies, L1 Subsystem architecture, L2 Symbol call logic & data flows, L3 Domain ubiquitous language). Compile a zero-dependency, 100% offline interactive Tri-Pane Studio Workbench with real SVG execution data flows, or render ANSI cognitive trees directly in the terminal:

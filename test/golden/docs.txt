@@ -212,7 +212,7 @@ Registers or updates a domain entity mapping:
 - `--business <terms>`: Comma-separated user story / business terminology.
 - `--jargon <terms>`: Comma-separated internal project codenames, ticket acronyms, or legacy terms.
 - `--arch <concepts>`: Comma-separated high-level design abstractions or class patterns.
-- `--anchors <symbols>`: Comma-separated concrete function/method/class identifiers.
+- `--anchors <symbols>`: Comma-separated concrete function/method/class identifiers. Omitted options preserve existing values. Use --scope and --owner for context, --depends-on and --affects for related entity IDs. Use --rule-id and --rule to add a rule with --source, --heading, --implementation, --tests, --acceptance and --open.
 
 ```bash
 hseek domain add payment_reconciliation \
@@ -232,6 +232,33 @@ hseek domain list
 
 # Agent-readable JSON output:
 hseek domain list --json
+```
+
+#### `hseek domain show <id or phrase> [--scope name]`
+Show matching terms, owners, rules, current links and open questions. Specify an ID or scope for ambiguous terms. Use --json for tools or --markdown for a story. A review records file hashes. Test execution remains unknown.
+
+```bash
+hseek domain show "hold a payment" --scope settlements --markdown
+```
+
+#### `hseek domain refs <file> [--symbol name] | impact <file or id>`
+Find entities linked to a file. Impact also follows declared effects and reverse dependencies.
+
+```bash
+hseek domain refs src/ledger.ts --symbol reserveFunds
+
+hseek domain impact src/ledger.ts --json
+```
+
+#### `hseek domain review <id> --reviewer name | gaps | discover <phrase>`
+Review saves a local snapshot of resolved rule links. Gaps reports missing, unreviewed or changed evidence. Discover suggests symbols and Markdown headings by shared words without changing the domain.
+
+```bash
+hseek domain review hold --reviewer Sam
+
+hseek domain gaps
+
+hseek domain discover "reserve funds"
 ```
 
 #### `hseek domain check`

@@ -25,6 +25,9 @@ DOMAIN & UBIQUITOUS LANGUAGE:
   hseek domain init --preset=fintech        Initialize starter hyperseek-domain.json
   hseek domain add <entity> --anchors "fn"  Map business entity to code anchors
   hseek domain list                         View registered entities and anchors
+  hseek domain show <phrase> --markdown     Read rules and evidence for a story
+  hseek domain refs <file>                  Find affected business rules
+  hseek domain gaps                         Find missing or stale evidence
   hseek domain check                        Audit domain integrity and dead anchors
   hseek domain remove <entity>              Remove domain entity mapping
 
