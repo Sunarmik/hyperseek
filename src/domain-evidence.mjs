@@ -183,9 +183,30 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
     return { ...ref, state, hits };
   }
 
-  function describe(key) {
+  // Prior hits are labels for reverse lookup only. Never open a saved path.
+  function reverseLookup(key, file, symbol) {
+    let validKey = true;
+    try { id(key); } catch { validKey = false; } // Legacy anchor-only names.
+    const snapshot = validKey ? previous(root, key) : null;
+    const item = describe(key, { snapshot });
+    const historical = [];
+    for (const old of snapshot?.rules || []) {
+      const current = item.rules.find(rule => rule.id === old.id);
+      for (const ref of old.evidence || []) {
+        if (symbol && ref.symbol !== symbol) continue;
+        if (!ref.hits?.some(hit => hit.file === file)) continue;
+        if (current?.evidence.some(now => now.role === ref.role && now.symbol === ref.symbol &&
+          now.heading === ref.heading && now.hits.some(hit => hit.file === file))) continue;
+        historical.push({entity:key, rule:old.id, role:text(ref.role), file,
+          symbol:ref.symbol && text(ref.symbol), heading:ref.heading && text(ref.heading)});
+      }
+    }
+    return { item, historical };
+  }
+
+  function describe(key, { snapshot } = {}) {
     const entity = domain.entities[key];
-    const review = entity.business_rules?.length ? previous(root, key) : null;
+    const review = snapshot === undefined ? (entity.business_rules?.length ? previous(root, key) : null) : snapshot;
     const meaning = meaningDigest(key, entity, domain.acronyms);
     const rules = (entity.business_rules || []).map((rule) => {
       const refs = [];
@@ -271,5 +292,5 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
       .filter((key) => !domain.entities[key]?.business_rules?.length)
       .map((entity) => ({ entity, state: "orphan", detail: "review without rules" }));
   }
-  return { describe, review, discover, orphans };
+  return { describe, review, discover, orphans, reverseLookup };
 }

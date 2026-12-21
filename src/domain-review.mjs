@@ -26,11 +26,13 @@ export function meaningDigest(key, entity, acronyms) {
 
 export const components = ["meaning", "rule", "policy", "implementation", "test"];
 
+const roles = ["policy", "implementation", "test"];
+
 export function fingerprint(meaning, rule, evidence) {
   const { source, heading, implementation, tests, ...content } = rule;
   const parts = { meaning, rule: hash(content) };
   // Each resolved reference includes both its requested selector and its hits.
-  for (const role of ["policy", "implementation", "test"]) {
+  for (const role of roles) {
     parts[role] = hash(evidence.filter(ref => ref.role === role));
   }
   return { parts, digest: hash([REVIEW_VERSION, parts]) };
@@ -45,5 +47,8 @@ export function compareReview(review, saved, current) {
 
 export function validFingerprint(record) {
   return components.every(key => /^[a-f0-9]{64}$/.test(record.parts?.[key])) &&
+    Array.isArray(record.evidence) &&
+    record.evidence.every(ref => roles.includes(ref?.role) && ref.state === "found" && ref.hits?.length === 1) &&
+    roles.every(role => hash(record.evidence.filter(ref => ref.role === role)) === record.parts[role]) &&
     hash([REVIEW_VERSION, record.parts]) === record.digest;
 }

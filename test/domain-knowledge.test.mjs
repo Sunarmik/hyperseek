@@ -470,3 +470,34 @@ test("review differences remain visible when the policy selector or acceptance c
   assert.match(ok("gaps"),/policy missing/);
   assert.deepEqual(packet.reads,[]);
 });
+
+test("historical impact survives a renamed bare symbol without serving stale reads",t=>{
+  const {ok,write,json}=setup(t);
+  ok("add","reserve","--rule-id","R","--rule","Reserve","--implementation","reserveFunds");
+  ok("add","payout","--depends-on","reserve");
+  ok("review","reserve","--reviewer","Sam");
+  write("src/ledger.ts","export function renamed() {}");
+  const impact=()=>json("impact","src/ledger.ts","--symbol","reserveFunds");
+  assert.deepEqual(impact().affected,["payout","reserve"]);
+  assert.equal(impact().historical[0].entity,"reserve");
+  assert.match(ok("refs","src/ledger.ts"),/Previously reviewed/);
+  assert.deepEqual(json("impact","src/ledger.ts","--symbol","other").affected,[]);
+  assert.deepEqual(json("show","--agent","reserve").reads,[]);
+  write("src/new.ts","export function reserveFunds() {}");
+  assert.deepEqual(impact().affected,["payout","reserve"]);
+  assert.deepEqual(json("impact","src/new.ts").affected,["payout","reserve"]);
+  ok("review","reserve","--reviewer","Sam");
+  assert.deepEqual(impact().affected,[]);
+});
+
+test("altered review hits cannot manufacture historical impact",t=>{
+  const {ok,dir,cli}=setup(t);
+  ok("add","reserve","--rule-id","R","--rule","Reserve","--implementation","reserveFunds");
+  ok("review","reserve","--reviewer","Sam");
+  const file=path.join(dir,".hyperseek/evidence/reserve.json");
+  const record=JSON.parse(fs.readFileSync(file));
+  record.rules[0].evidence[0].hits[0].file="other.ts";
+  fs.writeFileSync(file,JSON.stringify(record));
+  assert.notEqual(cli("impact","other.ts").status,0);
+  assert.notEqual(cli("review","reserve","--reviewer","Sam").status,0);
+});

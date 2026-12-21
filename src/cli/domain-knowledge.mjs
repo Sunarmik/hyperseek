@@ -150,21 +150,25 @@ export function lookup(domain, sub, target, flags) {
       .map((m) => ({ ...prioritizeEvidence(resolver.describe(m.name), words), matchedTerm: m.matchedTerm }));
     return { status: entities.length > 1 ? "ambiguous" : entities.length ? "found" : "missing", entities };
   }
-  const items = keys.map(resolver.describe);
   const byId = sub === "impact" && keys.includes(key);
   const file = byId ? null : relativeFile(query);
-  const entities = items.filter((item) =>
+  const records = keys.map(name => byId ? {item:resolver.describe(name), historical:[]}
+    : resolver.reverseLookup(name, file, flags.symbol));
+  const historical = records.flatMap(record => record.historical);
+  const items = records.map(record => record.item);
+  const entities = items.filter((item, index) =>
     byId
       ? item.id === key
-      : references(item).some(
+      : records[index].historical.length || references(item).some(
           (ref) =>
             (!flags.symbol || flags.symbol === ref.symbol) &&
             (ref.file === file || ref.hits.some((h) => h.file === file)),
         ),
   );
-  if (sub === "refs") return { entities };
+  if (sub === "refs") return { entities, historical };
   return {
     entities,
+    historical,
     affected: affectedBy(
       items,
       entities.map((e) => e.id),
@@ -211,7 +215,9 @@ export function render(result, io) {
       for (const question of r.open || []) io.log("  Open · " + question);
     }
   }
-  if (result.affected) io.log("Affected entities · " + result.affected.join(", "));
+  for (const h of result.historical || [])
+    io.log(["Previously reviewed", h.entity, h.rule, h.role, h.file, h.symbol || h.heading].filter(Boolean).join(" · "));
+  if (result.affected) io.log((result.historical.length ? "Potentially affected entities · " : "Affected entities · ") + result.affected.join(", "));
 }
 
 // A fenced block keeps authored text literal in Git viewers, including HTML.
