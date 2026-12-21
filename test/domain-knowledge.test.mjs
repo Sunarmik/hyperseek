@@ -358,3 +358,51 @@ test("knowledge lookup preserves business meaning and prioritizes evidence by in
     assert.equal(packet.reads.length,3);
   }
 });
+
+test("review binds the business vocabulary and ignores alias ordering",t=>{
+  const {ok,json,dir}=setup(t);
+  ok("add","reserve","--business","hold payment,reserve funds","--jargon","Birch Hold",
+    "--rule-id","rule","--rule","Reserve funds","--implementation","reserveFunds");
+  ok("review","reserve","--reviewer","Sam");
+  const review = path.join(dir,".hyperseek/evidence/reserve.json");
+  const original = fs.readFileSync(review);
+  ok("add","reserve","--business","reserve funds,hold payment");
+  assert.equal(json("show","reserve").entities[0].rules[0].state,"unchanged");
+  ok("add","reserve","--business","release funds");
+  assert.deepEqual(json("show","--agent","release funds").reads,[]);
+  assert.deepEqual(json("show","reserve").entities[0].rules[0].changes,["meaning"]);
+  assert.deepEqual(fs.readFileSync(review),original);
+  ok("review","reserve","--reviewer","Sam");
+  ok("add","reserve","--jargon","Birch Release");
+  assert.deepEqual(json("show","--agent","Birch Release").reads,[]);
+  assert.equal(JSON.parse(fs.readFileSync(review)).version,2);
+});
+
+test("legacy snapshots stay readable but require explicit renewal",t=>{
+  const {ok,json,dir}=setup(t);
+  ok("add","reserve","--business","hold payment","--rule-id","R","--rule","Reserve","--implementation","reserveFunds");
+  ok("review","reserve","--reviewer","Sam");
+  const file=path.join(dir,".hyperseek/evidence/reserve.json");
+  const data=JSON.parse(fs.readFileSync(file));
+  data.version=1;
+  fs.writeFileSync(file,JSON.stringify(data));
+  assert.deepEqual(json("show","--agent","reserve").reads,[]);
+  assert.equal(json("show","reserve").entities[0].rules[0].state,"changed");
+  assert.equal(JSON.parse(fs.readFileSync(file)).version,1);
+  ok("review","reserve","--reviewer","Sam");
+  assert.equal(json("show","--agent","reserve").reads.length,1);
+});
+
+test("acronym aliases are reviewed only for the entities they can activate",t=>{
+  const {dir,ok,json}=setup(t);
+  ok("add","reserve","--business","hold payment","--rule-id","R","--rule","Reserve","--implementation","reserveFunds");
+  ok("review","reserve","--reviewer","Sam");
+  const file=path.join(dir,"hyperseek-domain.json");
+  const data=JSON.parse(fs.readFileSync(file));
+  data.acronyms={FEE:"service fee"};
+  fs.writeFileSync(file,JSON.stringify(data));
+  assert.equal(json("show","reserve").entities[0].rules[0].state,"unchanged");
+  data.acronyms.HP="hold payment";
+  fs.writeFileSync(file,JSON.stringify(data));
+  assert.equal(json("show","HP").entities[0].rules[0].state,"changed");
+});

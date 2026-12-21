@@ -1,7 +1,9 @@
 /** Read current source only on explicit domain commands. Reviews never run tests. */
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import {
+  REVIEW_VERSION, digest, meaningDigest, fingerprint, compareReview, validFingerprint,
+} from "./domain-review.mjs";
 import { scanWorkspace } from "./scanner.mjs";
 import { extractSymbolsAndCalls } from "./parser.mjs";
 import { defaultLanguageRegistry } from "./languages.mjs";
@@ -10,7 +12,6 @@ import { id, localPath, parseReference, relativeFile, text } from "./domain-sche
 import { tokenize } from "./tokenizer.mjs";
 import { MAX_DOMAIN_FILE_SIZE } from "./ontology.mjs";
 
-const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const snapshotFile = (root, key) => localPath(root, ".hyperseek/evidence/" + id(key) + ".json");
 
 function previous(root, key) {
@@ -20,16 +21,17 @@ function previous(root, key) {
   if (!stat.isFile() || stat.size > MAX_DOMAIN_FILE_SIZE) throw new Error("Invalid review file");
   const data = JSON.parse(fs.readFileSync(file, "utf8"));
   if (
-    data?.version !== 1 ||
+    ![1, REVIEW_VERSION].includes(data?.version) ||
     data.entity !== key ||
     !Array.isArray(data.rules) ||
-    !data.rules.every((r) => /^[a-f0-9]{64}$/.test(r?.digest) && id(r.id))
+    !data.rules.every((r) => /^[a-f0-9]{64}$/.test(r?.digest) && id(r.id) &&
+      (data.version === 1 || validFingerprint(r)))
   ) {
     throw new Error("Malformed review for " + key);
   }
   if (new Set(data.rules.map((r) => r.id)).size !== data.rules.length)
     throw new Error("Duplicate rule in review");
-  return { reviewer: text(data.reviewer), reviewedAt: text(data.reviewedAt), rules: data.rules };
+  return { version: data.version, reviewer: text(data.reviewer), reviewedAt: text(data.reviewedAt), rules: data.rules };
 }
 
 function headings(body) {
@@ -180,14 +182,16 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
   function describe(key) {
     const entity = domain.entities[key];
     const review = entity.business_rules?.length ? previous(root, key) : null;
+    const meaning = meaningDigest(key, entity, domain.acronyms);
     const rules = (entity.business_rules || []).map((rule) => {
       const refs = [];
       if (rule.source) refs.push({ role: "policy", file: rule.source, heading: rule.heading });
       for (const symbol of rule.implementation || []) refs.push(reference("implementation", symbol));
       for (const symbol of rule.tests || []) refs.push(reference("test", symbol));
       const evidence = refs.map(resolve);
-      const fingerprint = digest(JSON.stringify([key, entity.scope, entity.definition, rule, evidence]));
+      const current = fingerprint(meaning, rule, evidence);
       const saved = review?.rules.find((r) => r.id === rule.id);
+      const changes = compareReview(review, saved, current);
       const problem = evidence.find((e) => e.state !== "found");
       const state =
         problem?.state ||
@@ -195,10 +199,10 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
           ? "missing"
           : !saved
             ? "unreviewed"
-            : saved.digest === fingerprint
+            : !changes.length
               ? "unchanged"
               : "changed");
-      return { ...rule, state, execution: "unknown", evidence, digest: fingerprint };
+      return { ...rule, state, execution: "unknown", evidence, changes, ...current };
     });
     const removedRules =
       review?.rules.filter((old) => !rules.some((rule) => old.id === rule.id)).map((old) => old.id) || [];
@@ -226,11 +230,11 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
       throw new Error("Each rule needs unambiguous, existing evidence before review");
     }
     const data = {
-      version: 1,
+      version: REVIEW_VERSION,
       entity: key,
       reviewer: text(reviewer),
       reviewedAt: new Date().toISOString(),
-      rules: item.rules.map(({ id, digest, evidence }) => ({ id, digest, evidence })),
+      rules: item.rules.map(({ id, digest, parts, evidence }) => ({ id, digest, parts, evidence })),
     };
     if (Buffer.byteLength(JSON.stringify(data, null, 2) + "\n") > MAX_DOMAIN_FILE_SIZE)
       throw new Error("Review exceeds size limit");

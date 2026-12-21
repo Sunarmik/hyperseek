@@ -616,13 +616,17 @@ function matchesIdentifier(term, key, query) {
   return query.tokens.has(term) || (key.includes(" ") && query.phrase.includes(` ${key} `));
 }
 
+export function matchesExpansion(term, expansion) {
+  return expansion.includes(term) || term.includes(expansion);
+}
+
 function businessMatch(term, key, required, query) {
   if (matchesIdentifier(term, key, query) ||
       (/[ _-]/.test(term) && query.normalized.includes(` ${term.replace(/[-_]/g, " ")} `))) {
     return EXACT;
   }
   if (required.length && required.every(word => query.words.has(singularWord(word)))) return UNORDERED;
-  if (query.expansions.some(exp => exp.includes(term) || term.includes(exp))) return EXPANDED;
+  if (query.expansions.some(exp => matchesExpansion(term, exp))) return EXPANDED;
   return 0;
 }
 
