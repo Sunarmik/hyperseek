@@ -5,7 +5,6 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { DEFAULT_STOP_WORDS } from "./tokenizer.mjs";
 import { writeJsonAtomic } from "./store.mjs";
 
 export const MAX_DOMAIN_FILE_SIZE = 262144; // 256 KB
@@ -560,6 +559,20 @@ export function checkDomainIntegrity(domainPath, indexPath) {
   };
 }
 
+const TERM_FILLERS = new Set(["their", "a", "the", "an"]);
+
+function singularWord(word) {
+  if (/[^aeiou]ies$/.test(word)) return word.slice(0, -3) + "y";
+  if (/(ss|sh|ch|x|z)es$/.test(word)) return word.slice(0, -2);
+  if (/[a-z]s$/.test(word) && !/(ss|us|is)$/.test(word)) return word.slice(0, -1);
+  return word;
+}
+
+function matchesBusinessWords(term, queryWords) {
+  const words = term.toLowerCase().split(/[\s_-]+/).filter(w => w && !TERM_FILLERS.has(w));
+  return words.length > 0 && words.every(w => queryWords.has(singularWord(w)));
+}
+
 /**
  * DomainOntology: Memory cache, loader and evaluator.
  */
@@ -693,7 +706,7 @@ export class DomainOntology {
 
   /**
    * Matches query tokens and raw query against active entities.
-   * Multi-word phrases require full phrase match to eliminate polysemy.
+   * Prefer exact business terms, then require all their non-filler words.
    */
   matchEntities(queryTokens, rawQuery) {
     if (!this.load()) return [];
@@ -703,6 +716,9 @@ export class DomainOntology {
     const normRaw = ` ${lowerRaw.replace(/[-_]/g, " ")} `;
     const qTokens = (queryTokens || []).map((t) => t.toLowerCase());
     const qTokenSet = new Set(qTokens);
+    // Search tokenization drops words like "out" that distinguish "log out" from "log".
+    const rawWords = lowerRaw.match(/[\p{L}\p{N}]+/gu) || [];
+    const queryWords = new Set([...qTokens, ...rawWords].map(singularWord));
 
     // 1. Exact Acronym Expansion (No fuzzy prefix/stem collisions)
     const expandedPhrases = [];
@@ -736,6 +752,11 @@ export class DomainOntology {
             break;
           }
         }
+      }
+
+      if (!activated) {
+        matchedTerm = entity.business_terms?.find(term => matchesBusinessWords(term, queryWords));
+        activated = Boolean(matchedTerm);
       }
 
       // 3. Acronym Expanded Phrase Gate (Exact phrase match with business terms)

@@ -127,7 +127,7 @@ export const searchCommand = {
     const results = engine.search(query, searchOpts);
     const t1 = performance.now();
 
-    if (flags["explain-ontology"] && engine.domainOntology && engine.domainOntology.load()) {
+    if (!noDomain && flags["explain-ontology"] && engine.domainOntology && engine.domainOntology.load()) {
       const qTokens = tokenize(query);
       const matched = engine.domainOntology.matchEntities(qTokens, query);
       if (matched.length > 0) {
