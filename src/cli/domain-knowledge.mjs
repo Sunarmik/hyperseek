@@ -83,6 +83,14 @@ function affectedBy(items, ids) {
   return [...affected].sort();
 }
 
+function drift(rule) {
+  return rule.changes.map(component => {
+    if (component === "legacy") return "legacy review needs renewal";
+    const problems = rule.evidence.filter(ref => ref.role === component && ref.state !== "found");
+    return component + " " + (problems.length ? [...new Set(problems.map(ref => ref.state))].join(", ") : "changed");
+  });
+}
+
 export function gaps(items) {
   const issues = [];
   const known = new Set(items.map((e) => e.id));
@@ -97,7 +105,7 @@ export function gaps(items) {
     }
     for (const rule of item.rules) {
       for (const question of rule.open || []) report("open", rule.id + " " + question);
-      if (rule.state !== "unchanged") report(rule.state, rule.id);
+      if (rule.state !== "unchanged") report(rule.state, [rule.id, ...drift(rule)].join(" · "));
       for (const key of ["source", "implementation", "tests", "acceptance"]) {
         if (!rule[key]?.length) report("unspecified", rule.id + " " + key);
       }
@@ -197,6 +205,7 @@ export function render(result, io) {
     e.anchors.forEach(printRef);
     for (const r of e.rules) {
       io.log([r.id, r.description, r.state, "test execution unknown"].join(" · "));
+      if (r.changes.length) io.log("  Since review · " + drift(r).join(" · "));
       for (const criterion of r.acceptance || []) io.log("  Acceptance · " + criterion);
       r.evidence.forEach(printRef);
       for (const question of r.open || []) io.log("  Open · " + question);
@@ -225,7 +234,7 @@ export function agentHandoff({status, entities}) {
   if (status !== "found") return packet;
   const [entity] = entities;
   const reads = new Map();
-  const rules = entity.rules.map(({id, description, state, execution, open, evidence}) => {
+  const rules = entity.rules.map(({id, description, state, execution, open, evidence, changes}) => {
     const links = [];
     if (state === "unchanged") {
       for (const ref of evidence) {
@@ -240,7 +249,7 @@ export function agentHandoff({status, entities}) {
         links.push({role: ref.role, selector: ref.selector, readIndex: reads.get(key)});
       }
     }
-    return {id, description, state, execution, open, links};
+    return {id, description, state, execution, open, links, ...(changes?.length ? {changes} : {})};
   });
   return {...packet, entity: entity.id, scope: entity.scope, matchedTerm: entity.matchedTerm, rules};
 }

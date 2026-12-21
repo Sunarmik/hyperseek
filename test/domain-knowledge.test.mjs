@@ -443,3 +443,30 @@ test("a declaration without a known line never defaults to line one", async ()=>
   const result=agentHandoff({status:"found",entities:[{id:"order",rules:[rule]}]});
   assert.deepEqual(result.reads,[]);
 });
+
+test("drift reports every changed role even when another link disappears",t=>{
+  const {ok,json,write}=setup(t);
+  ok("add","reserve","--rule-id","R","--rule","Reserve","--source","docs/policy.md",
+    "--implementation","reserveFunds","--tests","verifyReserve");
+  ok("review","reserve","--reviewer","Sam");
+  write("docs/policy.md","# New terms");
+  write("src/ledger.ts","function reserveFunds() { return false; }");
+  write("tests/ledger.ts","function moved() {}");
+  const rule=json("show","reserve").entities[0].rules[0];
+  assert.equal(rule.state,"missing");
+  assert.deepEqual(rule.changes,["policy","implementation","test"]);
+  assert.match(ok("gaps"),/implementation changed/);
+  assert.match(ok("show","reserve"),/test missing/);
+  assert.deepEqual(json("show","--agent","reserve").reads,[]);
+});
+
+test("review differences remain visible when the policy selector or acceptance changes", t=>{
+  const {ok,json}=setup(t);
+  ok("add","hold","--rule-id","R","--rule","Reserve","--source","docs/policy.md","--heading","Payment policy");
+  ok("review","hold","--reviewer","Sam");
+  ok("add","hold","--rule-id","R","--acceptance","Reserve in full","--heading","Absent");
+  const packet=json("show","--agent","hold");
+  assert.deepEqual(packet.rules[0].changes,["rule","policy"]);
+  assert.match(ok("gaps"),/policy missing/);
+  assert.deepEqual(packet.reads,[]);
+});
