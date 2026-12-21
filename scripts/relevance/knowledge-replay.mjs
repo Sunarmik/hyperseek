@@ -35,7 +35,13 @@ for (const [i, [repo, term, symbol, file]] of cases.entries()) {
     const show = () => run("show", term).entities[0].rules[0];
     const initial = show();
     // Follow-up, authored after inspecting the first run. Keep the original result.
-    const line = { 0: 41, 2: 8, 4: 41 }[i];
+    // Rocket.Chat also declares a delegating method with the same name.
+    if (i === 6) {
+      assert.equal(initial.state, "ambiguous");
+      assert.deepEqual(initial.evidence[0].hits.map(h => h.line), [47, 201]);
+      assert.notEqual(spawnSync(process.execPath, args("review", id, "--reviewer", "Replay fixture")).status, 0);
+    }
+    const line = { 0: 41, 2: 8, 4: 41, 6: 47 }[i];
     if (line) run("add", id, "--rule-id", "location", "--implementation", file + "#" + symbol + "@" + line);
     const rule = show();
     assert.equal(rule.state, "unreviewed");
@@ -47,6 +53,11 @@ for (const [i, [repo, term, symbol, file]] of cases.entries()) {
     assert.equal(show().state, "changed");
     fs.renameSync(target, target + ".removed");
     assert.equal(show().state, "missing");
+    const impact = run("impact", file);
+    assert.deepEqual(impact.affected, [id]);
+    assert.equal(impact.historical[0].entity, id);
+    const packet = JSON.parse(execFileSync(process.execPath, [cli, "domain", "show", "--agent", term, "--root", root]));
+    assert.deepEqual(packet.reads, []);
     console.log(
       JSON.stringify({
         repo,

@@ -614,3 +614,20 @@ test("a test question surfaces coverage even when a policy rule comes first", (t
   assert.equal(packet.rules[0].id, "T");
   assert.equal(json("show", "hold").entities[0].rules[0].id, "P");
 });
+
+test("TypeScript evidence stops at interface signatures and finds tab-indented methods", (t) => {
+  const { write, ok, json } = setup(t);
+  write("src/ledger.ts", [
+    "interface Actions {",
+    "\t\treserveFunds(n: number): boolean;",
+    "}",
+    "export async function reserveFunds(n: number) { return true; }",
+    "const handlers = {",
+    "\tasync reserveFunds(n: number) { return reserveFunds(n); }",
+    "};",
+  ].join("\n"));
+  ok("add", "hold", "--rule-id", "R", "--rule", "Reserve", "--implementation", "reserveFunds");
+  const ref = json("show", "hold").entities[0].rules[0].evidence[0];
+  assert.equal(ref.state, "ambiguous");
+  assert.deepEqual(ref.hits.map(hit => hit.line), [4, 6]);
+});
