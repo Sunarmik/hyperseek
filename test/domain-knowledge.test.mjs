@@ -337,167 +337,280 @@ test("agent records keep repeated links and spaces safe across multiline stories
   assert.equal(cli("show","reserve","--agent","--markdown").status,1);
 });
 
-test("knowledge lookup preserves business meaning and prioritizes evidence by intent", t => {
-  const {ok,json} = setup(t);
-  ok("add","reserve","--business","hold payment","--jargon","Birch Hold",
-    "--rule-id","rule","--rule","Reserve funds","--source","docs/policy.md",
-    "--implementation","reserveFunds","--tests","verifyReserve");
-  ok("review","reserve","--reviewer","Sam");
-  for (const [story,file] of [
+test("knowledge lookup preserves business meaning and prioritizes evidence by intent", (t) => {
+  const { ok, json } = setup(t);
+  ok(
+    "add",
+    "reserve",
+    "--business",
+    "hold payment",
+    "--jargon",
+    "Birch Hold",
+    "--rule-id",
+    "rule",
+    "--rule",
+    "Reserve funds",
+    "--source",
+    "docs/policy.md",
+    "--implementation",
+    "reserveFunds",
+    "--tests",
+    "verifyReserve",
+  );
+  ok("review", "reserve", "--reviewer", "Sam");
+  for (const [story, file] of [
     ["What tests cover hold payment?", "tests/ledger.ts"],
-    ["Birch Hold specs","tests/ledger.ts"],
+    ["Birch Hold specs", "tests/ledger.ts"],
     ["How do we hold a payment?", "src/ledger.ts"],
     ["Why do we hold a payment?", "docs/policy.md"],
   ]) {
-    const view = json("show",story);
-    assert.equal(view.status,"found",story);
-    assert.equal(view.entities[0].rules[0].state,"unchanged");
-    assert.equal(view.entities[0].rules[0].evidence[0].hits[0].file,file);
-    const packet = json("show","--agent",story);
-    assert.equal(packet.reads[0].file,file);
-    assert.equal(packet.reads.length,3);
+    const view = json("show", story);
+    assert.equal(view.status, "found", story);
+    assert.equal(view.entities[0].rules[0].state, "unchanged");
+    assert.equal(view.entities[0].rules[0].evidence[0].hits[0].file, file);
+    const packet = json("show", "--agent", story);
+    assert.equal(packet.reads[0].file, file);
+    assert.equal(packet.reads.length, 3);
   }
 });
 
-test("review binds the business vocabulary and ignores alias ordering",t=>{
-  const {ok,json,dir}=setup(t);
-  ok("add","reserve","--business","hold payment,reserve funds","--jargon","Birch Hold",
-    "--rule-id","rule","--rule","Reserve funds","--implementation","reserveFunds");
-  ok("review","reserve","--reviewer","Sam");
-  const review = path.join(dir,".hyperseek/evidence/reserve.json");
+test("review binds the business vocabulary and ignores alias ordering", (t) => {
+  const { ok, json, dir } = setup(t);
+  ok(
+    "add",
+    "reserve",
+    "--business",
+    "hold payment,reserve funds",
+    "--jargon",
+    "Birch Hold",
+    "--rule-id",
+    "rule",
+    "--rule",
+    "Reserve funds",
+    "--implementation",
+    "reserveFunds",
+  );
+  ok("review", "reserve", "--reviewer", "Sam");
+  const review = path.join(dir, ".hyperseek/evidence/reserve.json");
   const original = fs.readFileSync(review);
-  ok("add","reserve","--business","reserve funds,hold payment");
-  assert.equal(json("show","reserve").entities[0].rules[0].state,"unchanged");
-  ok("add","reserve","--business","release funds");
-  assert.deepEqual(json("show","--agent","release funds").reads,[]);
-  assert.deepEqual(json("show","reserve").entities[0].rules[0].changes,["meaning"]);
-  assert.deepEqual(fs.readFileSync(review),original);
-  ok("review","reserve","--reviewer","Sam");
-  ok("add","reserve","--jargon","Birch Release");
-  assert.deepEqual(json("show","--agent","Birch Release").reads,[]);
-  assert.equal(JSON.parse(fs.readFileSync(review)).version,2);
+  ok("add", "reserve", "--business", "reserve funds,hold payment");
+  assert.equal(json("show", "reserve").entities[0].rules[0].state, "unchanged");
+  ok("add", "reserve", "--business", "release funds");
+  assert.deepEqual(json("show", "--agent", "release funds").reads, []);
+  assert.deepEqual(json("show", "reserve").entities[0].rules[0].changes, ["meaning"]);
+  assert.deepEqual(fs.readFileSync(review), original);
+  ok("review", "reserve", "--reviewer", "Sam");
+  ok("add", "reserve", "--jargon", "Birch Release");
+  assert.deepEqual(json("show", "--agent", "Birch Release").reads, []);
+  assert.equal(JSON.parse(fs.readFileSync(review)).version, 2);
 });
 
-test("legacy snapshots stay readable but require explicit renewal",t=>{
-  const {ok,json,dir}=setup(t);
-  ok("add","reserve","--business","hold payment","--rule-id","R","--rule","Reserve","--implementation","reserveFunds");
-  ok("review","reserve","--reviewer","Sam");
-  const file=path.join(dir,".hyperseek/evidence/reserve.json");
-  const data=JSON.parse(fs.readFileSync(file));
-  data.version=1;
-  fs.writeFileSync(file,JSON.stringify(data));
-  assert.deepEqual(json("show","--agent","reserve").reads,[]);
-  assert.equal(json("show","reserve").entities[0].rules[0].state,"changed");
-  assert.equal(JSON.parse(fs.readFileSync(file)).version,1);
-  ok("review","reserve","--reviewer","Sam");
-  assert.equal(json("show","--agent","reserve").reads.length,1);
+test("legacy snapshots stay readable but require explicit renewal", (t) => {
+  const { ok, json, dir } = setup(t);
+  ok(
+    "add",
+    "reserve",
+    "--business",
+    "hold payment",
+    "--rule-id",
+    "R",
+    "--rule",
+    "Reserve",
+    "--implementation",
+    "reserveFunds",
+  );
+  ok("review", "reserve", "--reviewer", "Sam");
+  const file = path.join(dir, ".hyperseek/evidence/reserve.json");
+  const data = JSON.parse(fs.readFileSync(file));
+  data.version = 1;
+  fs.writeFileSync(file, JSON.stringify(data));
+  assert.deepEqual(json("show", "--agent", "reserve").reads, []);
+  assert.equal(json("show", "reserve").entities[0].rules[0].state, "changed");
+  assert.equal(JSON.parse(fs.readFileSync(file)).version, 1);
+  ok("review", "reserve", "--reviewer", "Sam");
+  assert.equal(json("show", "--agent", "reserve").reads.length, 1);
 });
 
-test("acronym aliases are reviewed only for the entities they can activate",t=>{
-  const {dir,ok,json}=setup(t);
-  ok("add","reserve","--business","hold payment","--rule-id","R","--rule","Reserve","--implementation","reserveFunds");
-  ok("review","reserve","--reviewer","Sam");
-  const file=path.join(dir,"hyperseek-domain.json");
-  const data=JSON.parse(fs.readFileSync(file));
-  data.acronyms={FEE:"service fee"};
-  fs.writeFileSync(file,JSON.stringify(data));
-  assert.equal(json("show","reserve").entities[0].rules[0].state,"unchanged");
-  data.acronyms.HP="hold payment";
-  fs.writeFileSync(file,JSON.stringify(data));
-  assert.equal(json("show","HP").entities[0].rules[0].state,"changed");
+test("acronym aliases are reviewed only for the entities they can activate", (t) => {
+  const { dir, ok, json } = setup(t);
+  ok(
+    "add",
+    "reserve",
+    "--business",
+    "hold payment",
+    "--rule-id",
+    "R",
+    "--rule",
+    "Reserve",
+    "--implementation",
+    "reserveFunds",
+  );
+  ok("review", "reserve", "--reviewer", "Sam");
+  const file = path.join(dir, "hyperseek-domain.json");
+  const data = JSON.parse(fs.readFileSync(file));
+  data.acronyms = { FEE: "service fee" };
+  fs.writeFileSync(file, JSON.stringify(data));
+  assert.equal(json("show", "reserve").entities[0].rules[0].state, "unchanged");
+  data.acronyms.HP = "hold payment";
+  fs.writeFileSync(file, JSON.stringify(data));
+  assert.equal(json("show", "HP").entities[0].rules[0].state, "changed");
 });
 
-test("whole-file declarations preserve exact multiline positions and duplicates", t=>{
-  const {write,ok,cli,json}=setup(t);
-  write("src/ledger.ts","\n".repeat(60)+"export const reserveFunds = (\n amount: number\n) => amount;");
-  ok("add","reserve","--rule-id","R","--rule","Reserve","--implementation","src/ledger.ts#reserveFunds");
-  ok("review","reserve","--reviewer","Sam");
-  assert.deepEqual(json("show","--agent","reserve").reads,[{file:"src/ledger.ts",line:61}]);
-  const method="  reserveFunds(\n  amount: number\n  ) { return amount; }\n";
-  write("src/ledger.ts","class A {\n"+method+"}\nclass B {\n"+method+"}\n");
-  const rule=json("show","reserve").entities[0].rules[0];
-  assert.equal(rule.state,"ambiguous");
-  assert.deepEqual(rule.evidence[0].hits.map(h=>h.line),[2,7]);
-  assert.notEqual(cli("review","reserve","--reviewer","Sam").status,0);
-  assert.deepEqual(json("show","--agent","reserve").reads,[]);
+test("whole-file declarations preserve exact multiline positions and duplicates", (t) => {
+  const { write, ok, cli, json } = setup(t);
+  write("src/ledger.ts", "\n".repeat(60) + "export const reserveFunds = (\n amount: number\n) => amount;");
+  ok(
+    "add",
+    "reserve",
+    "--rule-id",
+    "R",
+    "--rule",
+    "Reserve",
+    "--implementation",
+    "src/ledger.ts#reserveFunds",
+  );
+  ok("review", "reserve", "--reviewer", "Sam");
+  assert.deepEqual(json("show", "--agent", "reserve").reads, [{ file: "src/ledger.ts", line: 61 }]);
+  const method = "  reserveFunds(\n  amount: number\n  ) { return amount; }\n";
+  write("src/ledger.ts", "class A {\n" + method + "}\nclass B {\n" + method + "}\n");
+  const rule = json("show", "reserve").entities[0].rules[0];
+  assert.equal(rule.state, "ambiguous");
+  assert.deepEqual(
+    rule.evidence[0].hits.map((h) => h.line),
+    [2, 7],
+  );
+  assert.notEqual(cli("review", "reserve", "--reviewer", "Sam").status, 0);
+  assert.deepEqual(json("show", "--agent", "reserve").reads, []);
 });
 
-test("declaration offsets reflect the identifier capture in every built-in code strategy", async ()=>{
-  const {defaultLanguageRegistry:registry}=await import("../src/languages.mjs");
-  for (const [ext,body] of Object.entries({
-    js:"export function\n  target() {}",ts:"export const\n  target = (\n a: string\n) => a;",
-    java:"public void\n  target() {}",cpp:"int\n  target() {}",kt:"fun\n  target() {}",
-    rs:"pub fn\n  target() {}",go:"func\n  target() {}",py:"\nclass target:"
+test("declaration offsets reflect the identifier capture in every built-in code strategy", async () => {
+  const { defaultLanguageRegistry: registry } = await import("../src/languages.mjs");
+  for (const [ext, body] of Object.entries({
+    js: "export function\n  target() {}",
+    ts: "export const\n  target = (\n a: string\n) => a;",
+    java: "public void\n  target() {}",
+    cpp: "int\n  target() {}",
+    kt: "fun\n  target() {}",
+    rs: "pub fn\n  target() {}",
+    go: "func\n  target() {}",
+    py: "\nclass target:",
   })) {
-    const declarations=[];
-    const result=registry.extractSymbolsAndCalls(body,"fixture."+ext,(name,offset)=>declarations.push([name,offset]));
-    assert.ok(result.symbols.includes("target"),ext);
-    assert.deepEqual(declarations,[["target",body.indexOf("target")]],ext);
+    const declarations = [];
+    const result = registry.extractSymbolsAndCalls(body, "fixture." + ext, (name, offset) =>
+      declarations.push([name, offset]),
+    );
+    assert.ok(result.symbols.includes("target"), ext);
+    assert.deepEqual(declarations, [["target", body.indexOf("target")]], ext);
   }
 });
 
-test("a declaration without a known line never defaults to line one", async ()=>{
-  const {agentHandoff}=await import("../src/cli/domain-knowledge.mjs");
-  const record={role:"implementation",selector:"declaration",hits:[{file:"service.ts"}]};
-  const rule={id:"R",state:"unchanged",evidence:[record]};
-  const result=agentHandoff({status:"found",entities:[{id:"order",rules:[rule]}]});
-  assert.deepEqual(result.reads,[]);
+test("a declaration without a known line never defaults to line one", async () => {
+  const { agentHandoff } = await import("../src/cli/domain-knowledge.mjs");
+  const record = { role: "implementation", selector: "declaration", hits: [{ file: "service.ts" }] };
+  const rule = { id: "R", state: "unchanged", evidence: [record] };
+  const result = agentHandoff({ status: "found", entities: [{ id: "order", rules: [rule] }] });
+  assert.deepEqual(result.reads, []);
 });
 
-test("drift reports every changed role even when another link disappears",t=>{
-  const {ok,json,write}=setup(t);
-  ok("add","reserve","--rule-id","R","--rule","Reserve","--source","docs/policy.md",
-    "--implementation","reserveFunds","--tests","verifyReserve");
-  ok("review","reserve","--reviewer","Sam");
-  write("docs/policy.md","# New terms");
-  write("src/ledger.ts","function reserveFunds() { return false; }");
-  write("tests/ledger.ts","function moved() {}");
-  const rule=json("show","reserve").entities[0].rules[0];
-  assert.equal(rule.state,"missing");
-  assert.deepEqual(rule.changes,["policy","implementation","test"]);
-  assert.match(ok("gaps"),/implementation changed/);
-  assert.match(ok("show","reserve"),/test missing/);
-  assert.deepEqual(json("show","--agent","reserve").reads,[]);
+test("drift reports every changed role even when another link disappears", (t) => {
+  const { ok, json, write } = setup(t);
+  ok(
+    "add",
+    "reserve",
+    "--rule-id",
+    "R",
+    "--rule",
+    "Reserve",
+    "--source",
+    "docs/policy.md",
+    "--implementation",
+    "reserveFunds",
+    "--tests",
+    "verifyReserve",
+  );
+  ok("review", "reserve", "--reviewer", "Sam");
+  write("docs/policy.md", "# New terms");
+  write("src/ledger.ts", "function reserveFunds() { return false; }");
+  write("tests/ledger.ts", "function moved() {}");
+  const rule = json("show", "reserve").entities[0].rules[0];
+  assert.equal(rule.state, "missing");
+  assert.deepEqual(rule.changes, ["policy", "implementation", "test"]);
+  assert.match(ok("gaps"), /implementation changed/);
+  assert.match(ok("show", "reserve"), /test missing/);
+  assert.deepEqual(json("show", "--agent", "reserve").reads, []);
 });
 
-test("review differences remain visible when the policy selector or acceptance changes", t=>{
-  const {ok,json}=setup(t);
-  ok("add","hold","--rule-id","R","--rule","Reserve","--source","docs/policy.md","--heading","Payment policy");
-  ok("review","hold","--reviewer","Sam");
-  ok("add","hold","--rule-id","R","--acceptance","Reserve in full","--heading","Absent");
-  const packet=json("show","--agent","hold");
-  assert.deepEqual(packet.rules[0].changes,["rule","policy"]);
-  assert.match(ok("gaps"),/policy missing/);
-  assert.deepEqual(packet.reads,[]);
+test("review differences remain visible when the policy selector or acceptance changes", (t) => {
+  const { ok, json } = setup(t);
+  ok(
+    "add",
+    "hold",
+    "--rule-id",
+    "R",
+    "--rule",
+    "Reserve",
+    "--source",
+    "docs/policy.md",
+    "--heading",
+    "Payment policy",
+  );
+  ok("review", "hold", "--reviewer", "Sam");
+  ok("add", "hold", "--rule-id", "R", "--acceptance", "Reserve in full", "--heading", "Absent");
+  const packet = json("show", "--agent", "hold");
+  assert.deepEqual(packet.rules[0].changes, ["rule", "policy"]);
+  assert.match(ok("gaps"), /policy missing/);
+  assert.deepEqual(packet.reads, []);
 });
 
-test("historical impact survives a renamed bare symbol without serving stale reads",t=>{
-  const {ok,write,json}=setup(t);
-  ok("add","reserve","--rule-id","R","--rule","Reserve","--implementation","reserveFunds");
-  ok("add","payout","--depends-on","reserve");
-  ok("review","reserve","--reviewer","Sam");
-  write("src/ledger.ts","export function renamed() {}");
-  const impact=()=>json("impact","src/ledger.ts","--symbol","reserveFunds");
-  assert.deepEqual(impact().affected,["payout","reserve"]);
-  assert.equal(impact().historical[0].entity,"reserve");
-  assert.match(ok("refs","src/ledger.ts"),/Previously reviewed/);
-  assert.deepEqual(json("impact","src/ledger.ts","--symbol","other").affected,[]);
-  assert.deepEqual(json("show","--agent","reserve").reads,[]);
-  write("src/new.ts","export function reserveFunds() {}");
-  assert.deepEqual(impact().affected,["payout","reserve"]);
-  assert.deepEqual(json("impact","src/new.ts").affected,["payout","reserve"]);
-  ok("review","reserve","--reviewer","Sam");
-  assert.deepEqual(impact().affected,[]);
+test("historical impact survives a renamed bare symbol without serving stale reads", (t) => {
+  const { ok, write, json } = setup(t);
+  ok("add", "reserve", "--rule-id", "R", "--rule", "Reserve", "--implementation", "reserveFunds");
+  ok("add", "payout", "--depends-on", "reserve");
+  ok("review", "reserve", "--reviewer", "Sam");
+  write("src/ledger.ts", "export function renamed() {}");
+  const impact = () => json("impact", "src/ledger.ts", "--symbol", "reserveFunds");
+  assert.deepEqual(impact().affected, ["payout", "reserve"]);
+  assert.equal(impact().historical[0].entity, "reserve");
+  assert.match(ok("refs", "src/ledger.ts"), /Previously reviewed/);
+  assert.deepEqual(json("impact", "src/ledger.ts", "--symbol", "other").affected, []);
+  assert.deepEqual(json("show", "--agent", "reserve").reads, []);
+  write("src/new.ts", "export function reserveFunds() {}");
+  assert.deepEqual(impact().affected, ["payout", "reserve"]);
+  assert.deepEqual(json("impact", "src/new.ts").affected, ["payout", "reserve"]);
+  ok("review", "reserve", "--reviewer", "Sam");
+  assert.deepEqual(impact().affected, []);
 });
 
-test("altered review hits cannot manufacture historical impact",t=>{
-  const {ok,dir,cli}=setup(t);
-  ok("add","reserve","--rule-id","R","--rule","Reserve","--implementation","reserveFunds");
-  ok("review","reserve","--reviewer","Sam");
-  const file=path.join(dir,".hyperseek/evidence/reserve.json");
-  const record=JSON.parse(fs.readFileSync(file));
-  record.rules[0].evidence[0].hits[0].file="other.ts";
-  fs.writeFileSync(file,JSON.stringify(record));
-  assert.notEqual(cli("impact","other.ts").status,0);
-  assert.notEqual(cli("review","reserve","--reviewer","Sam").status,0);
+test("altered review hits cannot manufacture historical impact", (t) => {
+  const { ok, dir, cli } = setup(t);
+  ok("add", "reserve", "--rule-id", "R", "--rule", "Reserve", "--implementation", "reserveFunds");
+  ok("review", "reserve", "--reviewer", "Sam");
+  const file = path.join(dir, ".hyperseek/evidence/reserve.json");
+  const record = JSON.parse(fs.readFileSync(file));
+  record.rules[0].evidence[0].hits[0].file = "other.ts";
+  fs.writeFileSync(file, JSON.stringify(record));
+  assert.notEqual(cli("impact", "other.ts").status, 0);
+  assert.notEqual(cli("review", "reserve", "--reviewer", "Sam").status, 0);
+});
+
+test("a test question surfaces coverage even when a policy rule comes first", (t) => {
+  const { ok, json } = setup(t);
+  ok(
+    "add",
+    "hold",
+    "--business",
+    "hold payment",
+    "--rule-id",
+    "P",
+    "--rule",
+    "Policy",
+    "--source",
+    "docs/policy.md",
+  );
+  ok("add", "hold", "--rule-id", "T", "--rule", "Coverage", "--tests", "verifyReserve");
+  ok("review", "hold", "--reviewer", "Sam");
+  const packet = json("show", "--agent", "What tests cover hold payment?");
+  assert.equal(packet.reads[0].file, "tests/ledger.ts");
+  assert.equal(packet.rules[0].id, "T");
+  assert.equal(json("show", "hold").entities[0].rules[0].id, "P");
 });

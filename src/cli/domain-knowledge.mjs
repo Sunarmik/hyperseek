@@ -84,10 +84,14 @@ function affectedBy(items, ids) {
 }
 
 function drift(rule) {
-  return rule.changes.map(component => {
+  return rule.changes.map((component) => {
     if (component === "legacy") return "legacy review needs renewal";
-    const problems = rule.evidence.filter(ref => ref.role === component && ref.state !== "found");
-    return component + " " + (problems.length ? [...new Set(problems.map(ref => ref.state))].join(", ") : "changed");
+    const problems = rule.evidence.filter((ref) => ref.role === component && ref.state !== "found");
+    return (
+      component +
+      " " +
+      (problems.length ? [...new Set(problems.map((ref) => ref.state))].join(", ") : "changed")
+    );
   });
 }
 
@@ -116,10 +120,16 @@ export function gaps(items) {
 
 // Presentation order must never affect the stored review or search scores.
 function prioritizeEvidence(item, tokens) {
-  const first = tokens.some(hasTestIntent) ? "test"
-    : tokens.some(t => ["why", "policy", "policies"].includes(t)) ? "policy"
-    : tokens.some(t => ["how", "implementation", "code"].includes(t)) ? "implementation" : null;
+  const first = tokens.some(hasTestIntent)
+    ? "test"
+    : tokens.some((t) => ["why", "policy", "policies"].includes(t))
+      ? "policy"
+      : tokens.some((t) => ["how", "implementation", "code"].includes(t))
+        ? "implementation"
+        : null;
   if (first) {
+    const relevant = (rule) => rule.evidence.some((ref) => ref.role === first);
+    item.rules.sort((a, b) => Number(relevant(b)) - Number(relevant(a)));
     for (const rule of item.rules) {
       rule.evidence.sort((a, b) => Number(b.role === first) - Number(a.role === first));
     }
@@ -152,14 +162,18 @@ export function lookup(domain, sub, target, flags) {
   }
   const byId = sub === "impact" && keys.includes(key);
   const file = byId ? null : relativeFile(query);
-  const records = keys.map(name => byId ? {item:resolver.describe(name), historical:[]}
-    : resolver.reverseLookup(name, file, flags.symbol));
-  const historical = records.flatMap(record => record.historical);
-  const items = records.map(record => record.item);
+  const records = keys.map((name) =>
+    byId
+      ? { item: resolver.describe(name), historical: [] }
+      : resolver.reverseLookup(name, file, flags.symbol),
+  );
+  const historical = records.flatMap((record) => record.historical);
+  const items = records.map((record) => record.item);
   const entities = items.filter((item, index) =>
     byId
       ? item.id === key
-      : records[index].historical.length || references(item).some(
+      : records[index].historical.length ||
+        references(item).some(
           (ref) =>
             (!flags.symbol || flags.symbol === ref.symbol) &&
             (ref.file === file || ref.hits.some((h) => h.file === file)),
@@ -216,8 +230,16 @@ export function render(result, io) {
     }
   }
   for (const h of result.historical || [])
-    io.log(["Previously reviewed", h.entity, h.rule, h.role, h.file, h.symbol || h.heading].filter(Boolean).join(" · "));
-  if (result.affected) io.log((result.historical.length ? "Potentially affected entities · " : "Affected entities · ") + result.affected.join(", "));
+    io.log(
+      ["Previously reviewed", h.entity, h.rule, h.role, h.file, h.symbol || h.heading]
+        .filter(Boolean)
+        .join(" · "),
+    );
+  if (result.affected)
+    io.log(
+      (result.historical.length ? "Potentially affected entities · " : "Affected entities · ") +
+        result.affected.join(", "),
+    );
 }
 
 // A fenced block keeps authored text literal in Git viewers, including HTML.
@@ -231,31 +253,31 @@ export function markdown(result) {
 
 // One transport for a tool result and prompt injection. Keep executable read
 // arguments separate from display text and omit unreviewed or stale links.
-export function agentHandoff({status, entities}) {
-  const packet = {version: 1, status, reads: []};
+export function agentHandoff({ status, entities }) {
+  const packet = { version: 1, status, reads: [] };
   if (status === "ambiguous") {
-    packet.candidates = entities.map(({id, scope}) => ({id, scope}));
+    packet.candidates = entities.map(({ id, scope }) => ({ id, scope }));
     return packet;
   }
   if (status !== "found") return packet;
   const [entity] = entities;
   const reads = new Map();
-  const rules = entity.rules.map(({id, description, state, execution, open, evidence, changes}) => {
+  const rules = entity.rules.map(({ id, description, state, execution, open, evidence, changes }) => {
     const links = [];
     if (state === "unchanged") {
       for (const ref of evidence) {
         if (ref.hits.length !== 1) continue;
-        const [{file, line = ref.role === "policy" && !ref.heading ? 1 : undefined}] = ref.hits;
+        const [{ file, line = ref.role === "policy" && !ref.heading ? 1 : undefined }] = ref.hits;
         if (!Number.isSafeInteger(line) || line < 1) continue;
         const key = JSON.stringify([file, line]);
         if (!reads.has(key)) {
           reads.set(key, packet.reads.length);
-          packet.reads.push({file, line});
+          packet.reads.push({ file, line });
         }
-        links.push({role: ref.role, selector: ref.selector, readIndex: reads.get(key)});
+        links.push({ role: ref.role, selector: ref.selector, readIndex: reads.get(key) });
       }
     }
-    return {id, description, state, execution, open, links, ...(changes?.length ? {changes} : {})};
+    return { id, description, state, execution, open, links, ...(changes?.length ? { changes } : {}) };
   });
-  return {...packet, entity: entity.id, scope: entity.scope, matchedTerm: entity.matchedTerm, rules};
+  return { ...packet, entity: entity.id, scope: entity.scope, matchedTerm: entity.matchedTerm, rules };
 }

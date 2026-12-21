@@ -2,7 +2,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  REVIEW_VERSION, digest, meaningDigest, fingerprint, compareReview, validFingerprint,
+  REVIEW_VERSION,
+  digest,
+  meaningDigest,
+  fingerprint,
+  compareReview,
+  validFingerprint,
 } from "./domain-review.mjs";
 import { scanWorkspace } from "./scanner.mjs";
 import { defaultLanguageRegistry } from "./languages.mjs";
@@ -23,14 +28,20 @@ function previous(root, key) {
     ![1, REVIEW_VERSION].includes(data?.version) ||
     data.entity !== key ||
     !Array.isArray(data.rules) ||
-    !data.rules.every((r) => /^[a-f0-9]{64}$/.test(r?.digest) && id(r.id) &&
-      (data.version === 1 || validFingerprint(r)))
+    !data.rules.every(
+      (r) => /^[a-f0-9]{64}$/.test(r?.digest) && id(r.id) && (data.version === 1 || validFingerprint(r)),
+    )
   ) {
     throw new Error("Malformed review for " + key);
   }
   if (new Set(data.rules.map((r) => r.id)).size !== data.rules.length)
     throw new Error("Duplicate rule in review");
-  return { version: data.version, reviewer: text(data.reviewer), reviewedAt: text(data.reviewedAt), rules: data.rules };
+  return {
+    version: data.version,
+    reviewer: text(data.reviewer),
+    reviewedAt: text(data.reviewedAt),
+    rules: data.rules,
+  };
 }
 
 function headings(body) {
@@ -118,7 +129,8 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
         if (wanted.has(name.toLowerCase())) offsets.push({ name, offset });
       }));
       // Strategies run several patterns. Walk the text once in source order.
-      let line = 1, cursor = 0;
+      let line = 1,
+        cursor = 0;
       for (const { name, offset } of offsets.sort((a, b) => a.offset - b.offset)) {
         while (cursor < offset) if (body[cursor++] === "\n") line++;
         if (!positions.has(name)) positions.set(name, []);
@@ -130,7 +142,8 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
       digest: digest(bytes),
       md,
       headings: md ? headings(body) : [],
-      symbols, positions,
+      symbols,
+      positions,
     };
     parsed.set(file, record);
     return record;
@@ -186,27 +199,48 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
   // Prior hits are labels for reverse lookup only. Never open a saved path.
   function reverseLookup(key, file, symbol) {
     let validKey = true;
-    try { id(key); } catch { validKey = false; } // Legacy anchor-only names.
+    try {
+      id(key);
+    } catch {
+      validKey = false;
+    } // Legacy anchor-only names.
     const snapshot = validKey ? previous(root, key) : null;
-    const item = describe(key, { snapshot });
+    const item = describeCurrent(key, snapshot);
     const historical = [];
     for (const old of snapshot?.rules || []) {
-      const current = item.rules.find(rule => rule.id === old.id);
+      const current = item.rules.find((rule) => rule.id === old.id);
       for (const ref of old.evidence || []) {
         if (symbol && ref.symbol !== symbol) continue;
-        if (!ref.hits?.some(hit => hit.file === file)) continue;
-        if (current?.evidence.some(now => now.role === ref.role && now.symbol === ref.symbol &&
-          now.heading === ref.heading && now.hits.some(hit => hit.file === file))) continue;
-        historical.push({entity:key, rule:old.id, role:text(ref.role), file,
-          symbol:ref.symbol && text(ref.symbol), heading:ref.heading && text(ref.heading)});
+        if (!ref.hits?.some((hit) => hit.file === file)) continue;
+        if (
+          current?.evidence.some(
+            (now) =>
+              now.role === ref.role &&
+              now.symbol === ref.symbol &&
+              now.heading === ref.heading &&
+              now.hits.some((hit) => hit.file === file),
+          )
+        )
+          continue;
+        historical.push({
+          entity: key,
+          rule: old.id,
+          role: text(ref.role),
+          file,
+          symbol: ref.symbol && text(ref.symbol),
+          heading: ref.heading && text(ref.heading),
+        });
       }
     }
     return { item, historical };
   }
 
-  function describe(key, { snapshot } = {}) {
+  function describe(key) {
+    return describeCurrent(key, domain.entities[key].business_rules?.length ? previous(root, key) : null);
+  }
+
+  function describeCurrent(key, review) {
     const entity = domain.entities[key];
-    const review = snapshot === undefined ? (entity.business_rules?.length ? previous(root, key) : null) : snapshot;
     const meaning = meaningDigest(key, entity, domain.acronyms);
     const rules = (entity.business_rules || []).map((rule) => {
       const refs = [];
@@ -220,13 +254,7 @@ export function evidenceResolver(root, domain, { discovery = false } = {}) {
       const problem = evidence.find((e) => e.state !== "found");
       const state =
         problem?.state ||
-        (!evidence.length
-          ? "missing"
-          : !saved
-            ? "unreviewed"
-            : !changes.length
-              ? "unchanged"
-              : "changed");
+        (!evidence.length ? "missing" : !saved ? "unreviewed" : !changes.length ? "unchanged" : "changed");
       return { ...rule, state, execution: "unknown", evidence, changes, ...current };
     });
     const removedRules =
