@@ -460,11 +460,17 @@ export class HyperSeekEngine {
     // "log" does not match inside "dialog". Tokens never contain spaces.
     const df = {};
     const candidateSet = new Set();
+    const useDomain = options.experimentalDomain !== false && !options.noDomain;
+    const matchedEntities = useDomain && this.domainOntology
+      ? this.domainOntology.matchEntities(qTokens, query) : [];
+    const eligible = matchedEntities.some(entity => entity.code_anchors?.length) ? [] : null;
 
     for (const entry of this.entries) {
       // Apply hard filters before scoring.
       if (category && entry.category !== category) continue;
       if (filter && !(entry.custom && String(entry.custom[filter.key]) === filter.value)) continue;
+
+      if (eligible) eligible.push(entry);
 
       // Ensure gate strings exist (graceful degradation for entries without the
       // new precomputed fields — e.g. in-memory test fixtures built without
@@ -543,46 +549,13 @@ export class HyperSeekEngine {
 
     // ── Pass 3.5: Domain Affinity Re-Ranking ─────────────────────────────────
     const domainMatchMap = new Map();
-    const useDomain = options.experimentalDomain !== false && !options.noDomain;
-    let matchedEntities = [];
-
-    if (useDomain && this.domainOntology && this.domainOntology.load()) {
-      matchedEntities = this.domainOntology.matchEntities(qTokens, query);
-      if (matchedEntities.length > 0) {
-        for (const [entry, candData] of candidateScores) {
-          const affinity = this.domainOntology.computeAffinityMultiplier(entry, matchedEntities);
-          if (affinity.multiplier > 1.0) {
-            candData.score *= affinity.multiplier;
-            domainMatchMap.set(entry, affinity);
-          }
-        }
-      }
-    }
-
-    // ── Stage 3 Fallback: Zero-Hit Fallback Probe ────────────────────────────
-    if (candidateScores.size === 0 && useDomain && this.domainOntology && this.domainOntology.load()) {
-      if (matchedEntities.length === 0) {
-        matchedEntities = this.domainOntology.matchEntities(qTokens, query);
-      }
-      if (matchedEntities.length > 0 && matchedEntities[0].code_anchors && matchedEntities[0].code_anchors.length > 0) {
-        const fallbackAnchor = matchedEntities[0].code_anchors[0];
-        const fallbackResults = this.search(fallbackAnchor, {
-          ...options,
-          experimentalDomain: false, // Prevent infinite recursion
-        });
-        if (fallbackResults.length > 0) {
-          return fallbackResults.map((r) => {
-            r.score = Number((r.score * 1.50).toFixed(3));
-            r.entry.is_fallback = true;
-            r.entry.fallback_anchor = fallbackAnchor;
-            r.entry.match_ratio = 1.0;
-            r.entry.domain_matches = [{
-              entity: matchedEntities[0].name,
-              matched_anchor: fallbackAnchor,
-              multiplier: 1.50,
-            }];
-            return r;
-          });
+    const direct = eligible ? this.domainOntology.resolveAnchors(eligible, matchedEntities) : new Map();
+    if (matchedEntities.length) {
+      for (const [entry, candData] of candidateScores) {
+        const affinity = direct.get(entry) || this.domainOntology.computeAffinityMultiplier(entry, matchedEntities);
+        if (affinity.multiplier > 1.0) {
+          candData.score *= affinity.multiplier;
+          domainMatchMap.set(entry, affinity);
         }
       }
     }
@@ -612,7 +585,19 @@ export class HyperSeekEngine {
 
       ranked.push({ entry, score: finalScore, matchedTerms, matchedCount: matchedTerms.length });
     }
-    ranked.sort((a, b) => b.score - a.score);
+    // Anchor-only hits have no lexical score. Keep that fact visible instead
+    // of manufacturing query matches or changing the scale of BM25F.
+    for (const [entry, hit] of direct) {
+      if (candidateScores.has(entry)) continue;
+      domainMatchMap.set(entry, hit);
+      ranked.push({ entry, score: 0, matchedTerms: [] });
+    }
+    if (direct.size) {
+      const tier = entry => direct.has(entry) ? (direct.get(entry).unique ? 2 : 1) : 0;
+      ranked.sort((a, b) => tier(b.entry) - tier(a.entry) || b.score - a.score);
+    } else {
+      ranked.sort((a, b) => b.score - a.score);
+    }
 
     return ranked.slice(0, limit).map(({ entry, score, matchedTerms }) => {
       const cleaned = this.toPublicResult(entry);
@@ -623,6 +608,12 @@ export class HyperSeekEngine {
       cleaned.matched_terms  = matchedTerms;
       if (domainMatchMap.has(entry)) {
         const domainMatch = domainMatchMap.get(entry);
+        if (!matchedTerms.length) {
+          cleaned.is_fallback = true;
+          cleaned.fallback_anchor = domainMatch.anchor;
+          // Preserve the legacy translation-only match ratio for zero lexical hits.
+          if (!candidateScores.size) cleaned.match_ratio = 1;
+        }
         cleaned.domain_matches = [{
           entity: domainMatch.entity,
           matched_anchor: domainMatch.anchor,

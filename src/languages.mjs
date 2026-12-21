@@ -264,7 +264,7 @@ export const typeScriptStrategy = {
   parseDocstring: extractCStyleDocstring,
   extractSymbolsAndCalls(content) {
     const symbols = new Set();
-    const declRegex = /(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(|(?:export\s+)?class\s+([A-Za-z0-9_$]+)|(?:export\s+)?interface\s+([A-Za-z0-9_$]+)|(?:export\s+)?type\s+([A-Za-z0-9_$]+)\s*=|(?:\bexport\s+)?enum\s+([A-Za-z0-9_$]+)|(?:export\s+)?(?:const|let|var)\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z0-9_$]+)\s*=>|(?:export\s+)?(?:const|let|var)\s+([A-Za-z0-9_$]+)\s*=\s*function\b/g;
+    const declRegex = /(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(|(?:export\s+)?class\s+([A-Za-z0-9_$]+)|(?:export\s+)?interface\s+([A-Za-z0-9_$]+)|(?:export\s+)?type\s+([A-Za-z0-9_$]+)\s*=|(?:\bexport\s+)?enum\s+([A-Za-z0-9_$]+)|(?:export\s+)?(?:const|let|var)\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)(?:\s*:\s*[\w$.<>[\]| ]+)?|[A-Za-z0-9_$]+)\s*=>|(?:export\s+)?(?:const|let|var)\s+([A-Za-z0-9_$]+)\s*=\s*function\b/g;
     for (const m of content.matchAll(declRegex)) {
       const sym = m[1] || m[2] || m[3] || m[4] || m[5] || m[6] || m[7];
       if (sym) symbols.add(sym);

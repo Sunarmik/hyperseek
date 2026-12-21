@@ -31,7 +31,7 @@ Modern AI coding agents (Claude Code, Cursor, Copilot, Antigravity, OpenCode) an
 
 4. **The Product-to-Code Vocabulary Gap (Business Terms vs. Technical Code)**:
    - _The Problem_: When an agent is asked _"Where is chargeback arbitration handled?"_, it searches for `"chargeback arbitration"`. But the code is implemented as `applyDisputeHold` in `settlement_worker.ts`. Lexical search returns 0 hits, triggering a blind exploration loop across dozens of files. Vector databases return vague semantic matches rather than the authoritative implementation.
-   - _HyperSeek's Solution_: **Domain-Driven Retrieval (DDR)** and the **Ubiquitous Language Mapper (ULM)** (`src/ontology.mjs`). Mapped business terms and team jargon resolve directly to canonical code anchors with a **1.50x deterministic affinity boost** or Stage 3 Fallback Probe in **0.009ms** — bridging product terminology to code with **zero prompt tokens burned**.
+   - _HyperSeek's Solution_: **Domain-Driven Retrieval (DDR)** and the **Ubiquitous Language Mapper (ULM)** (`src/ontology.mjs`). Mapped business terms and team jargon can retrieve exact anchors even when unrelated files match the query words.
 
 ---
 
@@ -86,7 +86,11 @@ hseek manifest
 
 ### 6. Domain-Driven Retrieval & Ubiquitous Language Mapping
 
-Bridge the vocabulary gap between business concepts, team jargon, and technical code identifiers. When an agent or developer searches for business concepts (e.g. `"theme preference"`, `"chargeback hold"`), HyperSeek resolves canonical code anchors (`useTheme`, `applyChargebackHold`) with a **1.50x deterministic affinity boost** or zero-hit Fallback Probe without relying on heavy vector models or external APIs:
+A domain file maps business terms to identifiers. For example, `theme preference` can retrieve the function `useTheme`. A Markdown heading such as `Return Counter` can use the anchor `ReturnCounter`. Run `hseek index` after upgrading to refresh extracted symbols.
+
+Search considers exact symbols, filename stems, indexed titles and headings within the active filters. An anchor identifying one file ranks ahead of shared anchors, followed by other results. Within each group, results use the usual score including the **1.50×** code-anchor multiplier. A result retrieved only by its anchor has zero lexical score and carries `is_fallback` and `fallback_anchor`. Preserve result order when consuming JSON.
+
+Explicit test, spec, mock and fixture queries skip unrelated implementation mappings. Use `--no-domain` for lexical search alone.
 
 ```bash
 # Initialize domain ontology with a standard preset (ai, fintech, web, health, ecommerce, devops, hyperseek):
