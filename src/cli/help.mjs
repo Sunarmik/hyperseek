@@ -18,7 +18,7 @@ CORE COMMANDS:
   manifest [repo]                 Show workspace repos, languages, and cross-repo dependencies
   annotate <file> <field> <val>   Write a custom metadata field without re-indexing
   feedback <file> ["<note>"]      Record agent notes and relevance signals
-  domain <subcommand>             Manage domain ontology (init, add, list, check, remove)
+  domain <subcommand>             Map business terms and inspect rule evidence
 
 AGENT & DOCUMENTATION COMMANDS:
   init [dir]             Bootstrap index & configure agent instructions
@@ -49,7 +49,13 @@ domain SUBCOMMANDS:
   init [--preset=<type>] Initialize hyperseek-domain.json (ai, fintech, web, health, ecommerce, devops, hyperseek)
   add <entity> [options] Add domain entity mapping (--anchors, --business, --jargon, --arch)
   list                   List registered domain entities, business terms, and anchors
-  check                  Audit domain integrity and detect dead anchors against index
+  show <id or phrase>    Show rules and current evidence [--scope name] [--agent | --json | --markdown]
+  refs <file>            Find linked entities [--symbol name]
+  impact <file or id>    Follow declared dependencies
+  gaps                   Show missing links, changes and open questions
+  review <id>            Save current evidence hashes with --reviewer name
+  discover <phrase>      Suggest local symbols and headings without writing
+  check                  Audit indexed anchors and live rule evidence
   remove <entity>        Remove a domain entity
 
 feedback OPTIONS:

@@ -5,7 +5,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { DEFAULT_STOP_WORDS } from "./tokenizer.mjs";
+import { splitIdentifier } from "./tokenizer.mjs";
+import { editMetadata, id, localPath, metadata } from "./domain-schema.mjs";
 import { writeJsonAtomic } from "./store.mjs";
 
 export const MAX_DOMAIN_FILE_SIZE = 262144; // 256 KB
@@ -322,7 +323,10 @@ export function parseDomainSafely(rawJson) {
     throw new Error("Invalid domain ontology: empty or non-string input");
   }
 
-  const parsed = JSON.parse(rawJson);
+  return parseDocument(JSON.parse(rawJson));
+}
+
+function parseDocument(parsed, onInvalidMetadata) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error("Invalid domain ontology: root must be a JSON object");
   }
@@ -337,9 +341,20 @@ export function parseDomainSafely(rawJson) {
       if (!val || typeof val !== "object" || Array.isArray(val)) continue;
 
       const entityName = stripAnsi(key).trim().toLowerCase();
-      if (!entityName || entityName.length > 80) continue;
+      if (!entityName || entityName.length > 80 || ["constructor","prototype","__proto__"].includes(entityName)) continue;
 
+      // Preserve established search terms even if optional rule data is broken.
+      // Strict readers and writers must still surface the validation error.
+      let extra;
+      try {
+        if (val.business_rules !== undefined) id(entityName);
+        extra = metadata(val);
+      } catch (error) {
+        if (!onInvalidMetadata) throw error;
+        onInvalidMetadata(new Error("Invalid metadata for " + entityName + ". " + error.message));
+      }
       cleanEntities[entityName] = {
+        ...extra,
         definition: typeof val.definition === "string" ? stripAnsi(val.definition).trim().slice(0, 300) : "",
         business_terms: sanitizeStringArray(val.business_terms),
         team_jargon: sanitizeStringArray(val.team_jargon),
@@ -432,7 +447,8 @@ export function saveDomainOntology(targetPath, data) {
   }
 
   const payload = {
-    $schema: "https://hyperseek.dev/schemas/domain-v1.json",
+    ...data,
+    $schema: data.$schema || "https://hyperseek.dev/schemas/domain-v1.json",
     version: data.version || 1,
     domain: data.domain || "custom",
     languages: sanitizeStringArray(data.languages || [], 50),
@@ -455,6 +471,10 @@ export function saveDomainOntology(targetPath, data) {
     payload.acronyms[k] = data.acronyms[k];
   }
 
+  writeDomain(targetPath, payload);
+}
+
+function writeDomain(targetPath, payload) {
   const serialized = JSON.stringify(payload, null, 2) + "\n";
   if (Buffer.byteLength(serialized, "utf8") > MAX_DOMAIN_FILE_SIZE) {
     throw new Error(`Domain ontology exceeds ${MAX_DOMAIN_FILE_SIZE} bytes limit. Cannot save.`);
@@ -481,6 +501,21 @@ export function auditDomainKeywords(entities) {
     }
   }
   return warnings;
+}
+
+// Use the same structural keys for validation and retrieval. A prose title
+// such as "Return Counter" can be configured as the identifier ReturnCounter.
+function visitAnchorKeys(entry, visit) {
+  const file = entry.file || entry.name || "";
+  visit(path.parse(file).name.toLowerCase());
+  for (const symbol of entry.symbols || []) {
+    if (typeof symbol === "string") visit(symbol.toLowerCase());
+  }
+  if (entry.name !== path.basename(file) || entry.headings?.length) {
+    for (const label of [entry.name, ...(entry.headings || [])]) {
+      if (typeof label === "string") visit(label.toLowerCase().replace(/\s+/g, ""));
+    }
+  }
 }
 
 /**
@@ -518,15 +553,8 @@ export function checkDomainIntegrity(domainPath, indexPath) {
     return { valid: false, error: `Malformed index file: ${err.message}` };
   }
 
-  const indexedSymbols = new Set();
-  const indexedFiles = new Set();
-
-  for (const entry of indexData.entries || []) {
-    if (entry.name) indexedFiles.add(entry.name.toLowerCase());
-    for (const sym of entry.symbols || []) {
-      if (typeof sym === "string") indexedSymbols.add(sym.toLowerCase());
-    }
-  }
+  const keys = new Set();
+  for (const entry of indexData.entries || []) visitAnchorKeys(entry, key => keys.add(key));
 
   const deadAnchors = [];
   const verifiedAnchors = [];
@@ -534,13 +562,13 @@ export function checkDomainIntegrity(domainPath, indexPath) {
   for (const [entityName, entity] of Object.entries(domainData.entities)) {
     for (const anchor of entity.code_anchors || []) {
       const lower = anchor.toLowerCase();
-      if (indexedSymbols.has(lower) || indexedFiles.has(lower)) {
+      if (keys.has(lower)) {
         verifiedAnchors.push({ entity: entityName, anchor });
       } else {
         deadAnchors.push({
           entity: entityName,
           anchor,
-          message: `Code anchor "${anchor}" in entity "${entityName}" was not found in any indexed file symbol or filename.`,
+          message: `Code anchor "${anchor}" in entity "${entityName}" was not found in any indexed symbol, filename, title or heading.`,
         });
       }
     }
@@ -558,6 +586,76 @@ export function checkDomainIntegrity(domainPath, indexPath) {
     deadAnchors,
     keywordWarnings,
   };
+}
+
+const TEST_INTENT = /^(?:tests?|specs?|mocks?|fixtures?)$/i;
+const TERM_FILLERS = new Set(["their", "a", "the", "an"]);
+
+function singularWord(word) {
+  if (/[^aeiou]ies$/.test(word)) return word.slice(0, -3) + "y";
+  if (/(ss|sh|ch|x|z)es$/.test(word)) return word.slice(0, -2);
+  if (/[a-z]s$/.test(word) && !/(ss|us|is)$/.test(word)) return word.slice(0, -1);
+  return word;
+}
+
+// Keep particles like "out" in "log out" while splitting identifiers as the tokenizer does.
+function termWords(text) {
+  return splitIdentifier(text).map(word => word.toLowerCase());
+}
+
+export function hasTestIntent(word) {
+  return TEST_INTENT.test(word);
+}
+
+// Category order is independent of the order in the domain file.
+const EXACT = 3;
+const UNORDERED = 2;
+const EXPANDED = 1;
+
+function matchesIdentifier(term, key, query) {
+  return query.tokens.has(term) || (key.includes(" ") && query.phrase.includes(` ${key} `));
+}
+
+export function matchesExpansion(term, expansion) {
+  return expansion.includes(term) || term.includes(expansion);
+}
+
+function businessMatch(term, key, required, query) {
+  if (matchesIdentifier(term, key, query) ||
+      (/[ _-]/.test(term) && query.normalized.includes(` ${term.replace(/[-_]/g, " ")} `))) {
+    return EXACT;
+  }
+  if (required.length && required.every(word => query.words.has(singularWord(word)))) return UNORDERED;
+  if (query.expansions.some(exp => matchesExpansion(term, exp))) return EXPANDED;
+  return 0;
+}
+
+function jargonMatch(term, key, _required, query) {
+  if (matchesIdentifier(term, key, query)) return EXACT;
+  if (term.includes(" ") || term.includes("-")) {
+    return query.lower.includes(term) || query.normalized.includes(term.replace(/[-_]/g, " ")) ? EXACT : 0;
+  }
+  return 0;
+}
+
+// Retain one eligible winner. More meaningful words win within a category,
+// then normalized spelling and finally the original spelling break ties.
+function bestTerm(terms, query, match) {
+  let best = null;
+  for (const term of terms || []) {
+    const words = termWords(term);
+    if (query.wantsTests && !words.some(hasTestIntent)) continue;
+    const key = words.join(" ");
+    const required = words.filter(word => !TERM_FILLERS.has(word));
+    const kind = match(term.toLowerCase(), key, required, query);
+    if (!kind || (best && kind < best.kind)) continue;
+    const size = required.length;
+    if (!best || kind > best.kind || size > best.size ||
+        (size === best.size && (key < best.key || (key === best.key && term < best.term)))) {
+      best = { term, kind, size, key };
+    }
+  }
+  return best?.term;
 }
 
 /**
@@ -579,6 +677,8 @@ export class DomainOntology {
     this.acronyms = Object.create(null);
     this.languages = [];
     this.extensions = [];
+    this.document = {};
+    this.metadataError = null;
     this.domain = "unspecified";
     this.loaded = false;
     this.mtimeMs = 0;
@@ -601,7 +701,9 @@ export class DomainOntology {
     this.filePath = resolved;
 
     try {
+      localPath(this.workspaceDir, path.relative(this.workspaceDir, this.filePath));
       const stats = fs.statSync(this.filePath);
+      if (!stats.isFile()) throw new Error("Expected a domain file");
       if (stats.size > MAX_DOMAIN_FILE_SIZE) {
         console.warn(`⚠️ [hyperseek] ${path.basename(this.filePath)} exceeds 256KB limit (${stats.size} bytes). Skipping domain mapping.`);
         this.reset();
@@ -613,8 +715,9 @@ export class DomainOntology {
       }
 
       const raw = fs.readFileSync(this.filePath, "utf8");
-      const parsed = parseDomainSafely(raw);
-
+      this.document = JSON.parse(raw);
+      this.metadataError = null;
+      const parsed = parseDocument(this.document, error => { this.metadataError ??= error; });
       this.domain = parsed.domain;
       this.entities = parsed.entities;
       this.acronyms = parsed.acronyms;
@@ -635,160 +738,164 @@ export class DomainOntology {
    */
   save(targetPath = null) {
     const savePath = targetPath || this.filePath || (this.workspaceDir ? path.join(this.workspaceDir, "hyperseek-domain.json") : "hyperseek-domain.json");
+    this.assertWritable(savePath);
     this.filePath = savePath;
     saveDomainOntology(savePath, {
+      ...this.document,
       domain: this.domain,
       languages: this.languages,
       extensions: this.extensions,
-      entities: this.entities,
+      entities: Object.fromEntries(Object.entries(this.entities).map(([key,entity])=>
+        [key,{...this.document.entities?.[key],...entity}])),
       acronyms: this.acronyms,
     });
+    this.document = JSON.parse(fs.readFileSync(savePath,"utf8"));
     this.mtimeMs = fs.statSync(savePath).mtimeMs;
     this.loaded = true;
   }
 
-  /**
-   * Adds or updates an entity.
-   */
-  addEntity(name, entityData) {
-    if (!name || typeof name !== "string") {
-      throw new Error("Entity name is required");
-    }
-    const cleanName = stripAnsi(name).trim().toLowerCase();
-    if (cleanName === "__proto__" || cleanName === "constructor" || cleanName === "prototype") {
-      throw new Error(`Forbidden entity name: ${cleanName}`);
-    }
-
-    this.load(); // Ensure existing state loaded
-
-    const businessTerms = sanitizeStringArray(entityData.business_terms || []);
-    const teamJargon = sanitizeStringArray(entityData.team_jargon || []);
-    const architecturalConcepts = sanitizeStringArray(entityData.architectural_concepts || []);
-    const codeAnchors = sanitizeAnchors(entityData.code_anchors || []);
-
-    this.entities[cleanName] = {
-      definition: typeof entityData.definition === "string" ? stripAnsi(entityData.definition).trim().slice(0, 300) : "",
-      business_terms: businessTerms,
-      team_jargon: teamJargon,
-      architectural_concepts: architecturalConcepts,
-      code_anchors: codeAnchors,
-    };
-
-    this.save();
-    return this.entities[cleanName];
+  assertWritable(file) {
+    localPath(this.workspaceDir || ".", path.relative(this.workspaceDir || ".", file));
+    if (fs.existsSync(file) && !this.loaded) throw new Error("Refusing to overwrite an unreadable domain");
+    this.assertValidDocument();
   }
 
-  /**
-   * Removes an entity by name.
-   */
+  assertValidDocument() {
+    if (this.metadataError) throw this.metadataError;
+    const doc = this.document;
+    const object = value => value && typeof value === "object" && !Array.isArray(value);
+    if ((doc.version !== undefined && doc.version !== 1) ||
+        (doc.entities !== undefined && (!object(doc.entities) ||
+         Object.keys(doc.entities).length !== Object.keys(parseDocument(doc).entities).length))) {
+      throw new Error("Unsupported or malformed domain document");
+    }
+  }
+
+  // Edit the original document so omitted fields and extensions round-trip unchanged.
+  editEntity(name, patch) {
+    const key = stripAnsi(name).trim().toLowerCase();
+    if (!key || key.length > 80 || ["__proto__", "constructor", "prototype"].includes(key)) {
+      throw new Error("Forbidden entity name");
+    }
+    this.reset();
+    this.load();
+    this.assertWritable(this.filePath);
+    if (patch?.rule || patch?.business_rules) {
+      id(key);
+    }
+    const doc = this.loaded ? this.document : {version:1, domain:"unspecified", acronyms:{}};
+    const entities = {...doc.entities};
+    const original = Object.keys(entities).find(k => k.trim().toLowerCase() === key);
+    if (patch === null) {
+      if (!original) return false;
+      delete entities[original];
+    } else {
+      if (!original && Object.keys(entities).length >= MAX_ENTITIES) throw new Error("Entity limit reached");
+      const changes = {};
+      for (const field of ["business_terms","team_jargon","architectural_concepts"]) {
+        if (patch[field] !== undefined) changes[field] = sanitizeStringArray(patch[field]);
+      }
+      if (patch.code_anchors !== undefined) changes.code_anchors = sanitizeAnchors(patch.code_anchors);
+      if (patch.definition !== undefined) changes.definition = stripAnsi(patch.definition).trim().slice(0, 300);
+      for (const field of ["scope","owner","business_rules","relationships","rule"]) {
+        if (patch[field] !== undefined) changes[field] = patch[field];
+      }
+      entities[original || key] = editMetadata(original ? entities[original] : {}, changes);
+    }
+    writeDomain(this.filePath, {...doc, entities});
+    this.reset();
+    this.load();
+    return patch === null ? true : this.entities[key];
+  }
+
+  addEntity(name, entityData) {
+    return this.editEntity(name, entityData);
+  }
+
   removeEntity(name) {
     if (!name || typeof name !== "string") return false;
-    const cleanName = stripAnsi(name).trim().toLowerCase();
-    this.load();
-    if (!this.entities[cleanName]) return false;
-    delete this.entities[cleanName];
-    this.save();
-    return true;
+    return this.editEntity(name, null);
   }
 
   /**
    * Matches query tokens and raw query against active entities.
-   * Multi-word phrases require full phrase match to eliminate polysemy.
+   * Prefer exact business terms, then require all their non-filler words.
    */
   matchEntities(queryTokens, rawQuery) {
+    return this.resolveEntities(queryTokens, rawQuery, { forSearch: true });
+  }
+
+  // Knowledge lookup recognizes the concept before choosing which evidence
+  // to present. Only ranking excludes implementation mappings on test queries.
+  resolveEntities(queryTokens, rawQuery, { forSearch = false } = {}) {
     if (!this.load()) return [];
     if ((!queryTokens || queryTokens.length === 0) && !rawQuery) return [];
 
-    const lowerRaw = (rawQuery || "").toLowerCase().trim();
-    const normRaw = ` ${lowerRaw.replace(/[-_]/g, " ")} `;
-    const qTokens = (queryTokens || []).map((t) => t.toLowerCase());
-    const qTokenSet = new Set(qTokens);
-
-    // 1. Exact Acronym Expansion (No fuzzy prefix/stem collisions)
-    const expandedPhrases = [];
+    const raw = (rawQuery || "").trim();
+    const lower = raw.toLowerCase();
+    const inputTokens = (queryTokens || []).map(t => t.toLowerCase());
+    const tokens = new Set(inputTokens);
+    const rawWords = lower.match(/[\p{L}\p{N}]+/gu) || [];
+    const wantsTests = inputTokens.some(hasTestIntent) || rawWords.some(hasTestIntent);
+    // Only expand identifiers for explicit test intent. Reintroducing stop words
+    // inside ordinary identifiers would activate previously unrelated mappings.
+    const parts = (wantsTests || !forSearch) ? termWords(raw.replace(/[^\p{L}\p{N}]+/gu, " ")) : rawWords;
+    const query = {
+      lower,
+      normalized: ` ${lower.replace(/[-_]/g, " ")} `,
+      phrase: ` ${parts.join(" ")} `,
+      tokens,
+      words: new Set([...tokens, ...parts].map(singularWord)),
+      wantsTests: forSearch && wantsTests,
+      expansions: [],
+    };
     for (const [acr, exp] of Object.entries(this.acronyms || {})) {
-      const lowerAcr = acr.toLowerCase();
-      if (qTokenSet.has(lowerAcr) || lowerRaw === lowerAcr) {
-        expandedPhrases.push(exp.toLowerCase());
-      }
+      const key = acr.toLowerCase();
+      if (tokens.has(key) || lower === key) query.expansions.push(exp.toLowerCase());
     }
 
     const matched = [];
-
     for (const [entityName, entity] of Object.entries(this.entities || {})) {
-      let activated = false;
-      let matchedTerm = null;
-
-      // 2. Business Terms Gate (Exact phrase or exact token)
-      for (const term of entity.business_terms || []) {
-        const lowerTerm = term.toLowerCase();
-        if (lowerTerm.includes(" ") || lowerTerm.includes("-")) {
-          const normTerm = lowerTerm.replace(/[-_]/g, " ");
-          if (lowerRaw.includes(lowerTerm) || normRaw.includes(` ${normTerm} `) || normRaw.includes(normTerm)) {
-            activated = true;
-            matchedTerm = term;
-            break;
-          }
-        } else {
-          if (qTokenSet.has(lowerTerm)) {
-            activated = true;
-            matchedTerm = term;
-            break;
-          }
-        }
-      }
-
-      // 3. Acronym Expanded Phrase Gate (Exact phrase match with business terms)
-      if (!activated && expandedPhrases.length > 0) {
-        for (const exp of expandedPhrases) {
-          for (const term of entity.business_terms || []) {
-            const lowerTerm = term.toLowerCase();
-            if (exp.includes(lowerTerm) || lowerTerm.includes(exp)) {
-              activated = true;
-              matchedTerm = term;
-              break;
-            }
-          }
-          if (activated) break;
-        }
-      }
-
-      // 4. Team Jargon Gate (Hyphen-tolerant exact phrase or exact token)
-      if (!activated) {
-        for (const jargon of entity.team_jargon || []) {
-          const lowerJargon = jargon.toLowerCase();
-          if (lowerJargon.includes(" ") || lowerJargon.includes("-")) {
-            const normJargon = lowerJargon.replace(/[-_]/g, " ");
-            if (lowerRaw.includes(lowerJargon) || normRaw.includes(` ${normJargon} `) || normRaw.includes(normJargon)) {
-              activated = true;
-              matchedTerm = jargon;
-              break;
-            }
-          } else {
-            if (qTokenSet.has(lowerJargon)) {
-              activated = true;
-              matchedTerm = jargon;
-              break;
-            }
-          }
-        }
-      }
-
-      // 5. Exact Entity Name Gate (Exact match on token or normalized name)
-      if (!activated) {
-        const normEntity = entityName.toLowerCase().replace(/_/g, " ");
-        if (qTokenSet.has(entityName.toLowerCase()) || normRaw.includes(` ${normEntity} `)) {
-          activated = true;
+      let matchedTerm = bestTerm(entity.business_terms, query, businessMatch)
+        ?? bestTerm(entity.team_jargon, query, jargonMatch);
+      if (!matchedTerm && (!query.wantsTests || termWords(entityName).some(hasTestIntent))) {
+        const name = entityName.toLowerCase();
+        const key = name.replace(/_/g, " ");
+        if (matchesIdentifier(name, key, query) || query.normalized.includes(` ${key} `)) {
           matchedTerm = entityName;
         }
       }
+      if (matchedTerm) matched.push({ name: entityName, matchedTerm, ...entity });
+    }
+    return matched;
+  }
 
-      if (activated) {
-        matched.push({ name: entityName, matchedTerm, ...entity });
+  /**
+   * Find exact targets independently of query vocabulary. Count files, not
+   * occurrences: a class and its filename can describe the same declaration.
+   */
+  resolveAnchors(entries, entities) {
+    const targets = new Map();
+    for (const entity of entities) {
+      for (const anchor of entity.code_anchors || []) {
+        const key = anchor.toLowerCase();
+        if (!targets.has(key)) targets.set(key, { anchor, entity: entity.name, files: new Set() });
       }
     }
-
-    return matched;
+    const hits = new Map();
+    if (!targets.size) return hits;
+    for (const entry of entries) {
+      visitAnchorKeys(entry, key => targets.get(key)?.files.add(entry));
+    }
+    for (const { anchor, entity, files } of targets.values()) {
+      for (const entry of files) {
+        const unique = files.size === 1;
+        if (!hits.has(entry) || (unique && !hits.get(entry).unique)) {
+          hits.set(entry, { anchor, entity, unique, multiplier: 1.50, type: "code_anchor" });
+        }
+      }
+    }
+    return hits;
   }
 
   /**

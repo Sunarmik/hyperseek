@@ -19,6 +19,7 @@ import {
   auditDomainKeywords,
 } from "../src/ontology.mjs";
 import { HyperSeekEngine } from "../src/engine.mjs";
+import { tokenize } from "../src/tokenizer.mjs";
 import { runCli } from "../src/cli.mjs";
 import { createTempWorkspace, writeFixtureFile } from "./test-helpers.mjs";
 
@@ -767,3 +768,84 @@ test("DomainOntology: constructor performs zero disk I/O and defers load", () =>
 });
 
 
+
+function matchFixture(t, entities, acronyms = {}) {
+  const { dir, cleanup } = createTempWorkspace();
+  t.after(cleanup);
+  writeFixtureFile(dir, "hyperseek-domain.json", JSON.stringify({ entities, acronyms }));
+  const ontology = new DomainOntology(dir);
+  return query => ontology.matchEntities(tokenize(query), query).map(m => m.matchedTerm);
+}
+
+test("overlapping business terms select the same eligible term in all 24 orders", t => {
+  function permutations(words) {
+    if (!words.length) return [[]];
+    return words.flatMap((word, i) =>
+      permutations(words.filter((_, j) => i !== j)).map(rest => [word, ...rest]));
+  }
+  const orders = permutations(["charge", "hold", "charge hold", "charge hold tests"]);
+  const entities = Object.fromEntries(orders.map((business_terms, i) => ["payment" + i, { business_terms }]));
+  const match = matchFixture(t, entities);
+  for (const query of ["charge hold tests", "tests for charge hold", "tests hold charge"]) {
+    assert.deepEqual(match(query), Array(24).fill("charge hold tests"), query);
+  }
+  assert.deepEqual(match("charge hold"), Array(24).fill("charge hold"));
+});
+
+test("intent-incompatible terms cannot block acronyms, jargon or entity names", t => {
+  const match = matchFixture(t, {
+    billing: { business_terms: ["charge hold", "charge hold tests"] },
+    payment: { business_terms: ["charge hold"], team_jargon: ["charge hold", "charge hold tests"] },
+    charge_hold_tests: { business_terms: ["charge hold"] },
+  }, { CHT: "charge hold tests" });
+  assert.deepEqual(match("CHT tests"), ["charge hold tests"]);
+  assert.deepEqual(match("charge hold tests"), ["charge hold tests", "charge hold tests", "charge_hold_tests"]);
+});
+
+test("explicit test identifiers use the same word boundaries as the query", t => {
+  for (const term of ["chargeHoldTests", "ChargeHoldTests", "charge_hold_tests", "charge-hold-tests"]) {
+    const match = matchFixture(t, { billing: { business_terms: ["charge hold", term] } });
+    assert.deepEqual(match(term), [term]);
+    assert.deepEqual(match("charge hold tests"), [term]);
+  }
+});
+
+test("match selection preserves exact precedence and uses stable ties within a category", t => {
+  for (const reverse of [false, true]) {
+    const order = terms => reverse ? terms.reverse() : terms;
+    const match = matchFixture(t, {
+      billing: { business_terms: order(["hold tests", "charge hold tests"]) },
+      review: { business_terms: order(["review tests", "hold tests"]) },
+      checks: { team_jargon: order(["hold tests", "charge hold tests"]) },
+    });
+    assert.deepEqual(match("charge hold tests review tests"), ["charge hold tests", "hold tests", "charge hold tests"]);
+    assert.deepEqual(match("hold tests for charge"), ["hold tests", "hold tests", "hold tests"]);
+  }
+});
+
+test("equal normalized aliases use a stable spelling and exclude filler words from specificity", t => {
+  for (const terms of [["charge-hold", "charge_hold"], ["charge_hold", "charge-hold"]]) {
+    const match = matchFixture(t, {
+      billing: { business_terms: terms },
+      payment: { business_terms: ["the charge hold", "charge hold"] },
+      audit: { business_terms: ["charge hold"], team_jargon: ["the charge hold"] },
+    });
+    assert.deepEqual(match("the charge hold"), ["charge-hold", "charge hold", "charge hold"]);
+  }
+});
+
+test("identifier queries recover explicit test jargon and entity names", t => {
+  const match = matchFixture(t, {
+    billing: { business_terms: ["charge hold"], team_jargon: ["charge hold tests"] },
+    charge_hold_tests: { business_terms: ["charge hold"] },
+  });
+  for (const query of ["chargeHoldTests", "ChargeHoldTests", "charge_hold_tests", "charge-hold-tests"]) {
+    assert.deepEqual(match(query), ["charge hold tests", "charge_hold_tests"], query);
+  }
+});
+
+test("intent normalization does not add missing stop words to ordinary identifier queries", t => {
+  const match = matchFixture(t, { export_data: { business_terms: ["convert object to text"] } });
+  assert.deepEqual(match("convertObjectToText"), []);
+  assert.deepEqual(match("convert object to text"), ["convert object to text"]);
+});

@@ -2,6 +2,8 @@
  * HyperSeek In-Terminal Documentation & Agent Protocol System
  * Provides comprehensive terminal manuals, agent instructions, cheatsheets, and schemas.
  */
+import { DOMAIN_GUIDANCE } from "./templates.mjs";
+
 export const CLI_COMMAND_SPECS = [
   {
     name: "search",
@@ -217,7 +219,7 @@ export const CLI_COMMAND_SPECS = [
       {
         title: "hseek domain add <entity> [options]",
         description:
-          "Registers or updates a domain entity mapping:\n- `--definition <text>`: Description of the business capability.\n- `--business <terms>`: Comma-separated user story / business terminology.\n- `--jargon <terms>`: Comma-separated internal project codenames, ticket acronyms, or legacy terms.\n- `--arch <concepts>`: Comma-separated high-level design abstractions or class patterns.\n- `--anchors <symbols>`: Comma-separated concrete function/method/class identifiers.",
+          "Registers or updates a domain entity mapping:\n- `--definition <text>`: Description of the business capability.\n- `--business <terms>`: Comma-separated user story / business terminology.\n- `--jargon <terms>`: Comma-separated internal project codenames, ticket acronyms, or legacy terms.\n- `--arch <concepts>`: Comma-separated high-level design abstractions or class patterns.\n- `--anchors <symbols>`: Comma-separated concrete function/method/class identifiers. Omitted options preserve existing values. Use --scope and --owner for context, --depends-on and --affects for related entity IDs. Use --rule-id and --rule to add a rule with --source, --heading, --implementation, --tests, --acceptance and --open.",
         examples: [
           'hseek domain add payment_reconciliation \\\n  --definition "Merchant settlement and daily ledger balancing" \\\n  --business "merchant payout,daily reconciliation,disbursement" \\\n  --jargon "PROJECT-LEDGER,payout-batch" \\\n  --arch "ReconciliationEngine,LedgerManager" \\\n  --anchors "reconcileDailyLedger,processDisbursements"',
         ],
@@ -229,6 +231,21 @@ export const CLI_COMMAND_SPECS = [
         examples: [
           "# Formatted terminal overview:\nhseek domain list\n\n# Agent-readable JSON output:\nhseek domain list --json",
         ],
+      },
+      {
+        title: "hseek domain show <id or phrase> [--scope name]",
+        description: "Show matching terms, owners, rules, current links and open questions. Specify an ID or scope for ambiguous terms. Use --agent for reviewed read targets with separate file and line fields, --json for the full record or --markdown for a story. A review records file hashes. Test execution remains unknown.",
+        examples: ['hseek domain show "hold a payment" --scope settlements --markdown'],
+      },
+      {
+        title: "hseek domain refs <file> [--symbol name] | impact <file or id>",
+        description: "Find entities linked to a file. Impact also follows declared effects and reverse dependencies.",
+        examples: ["hseek domain refs src/ledger.ts --symbol reserveFunds", "hseek domain impact src/ledger.ts --json"],
+      },
+      {
+        title: "hseek domain review <id> --reviewer name | gaps | discover <phrase>",
+        description: "Review saves a local snapshot of resolved rule links. Gaps reports missing, unreviewed or changed evidence. Discover suggests symbols and Markdown headings by shared words without changing the domain.",
+        examples: ["hseek domain review hold --reviewer Sam", "hseek domain gaps", 'hseek domain discover "reserve funds"'],
       },
       {
         title: "hseek domain check",
@@ -288,6 +305,8 @@ You have access to **HyperSeek** (\`hyperseek\` or shorthand \`hseek\`), an ultr
 semantic search and knowledge graph engine installed globally on this machine.
 
 ## When & How to Use in Every Session
+
+${DOMAIN_GUIDANCE}
 
 1. **Orientation / Cold-Start Discovery:**
    - BEFORE reading entire directories or large files, and before a broad \`grep\`/\`find\` scan:
@@ -376,6 +395,9 @@ DOMAIN & UBIQUITOUS LANGUAGE:
   hseek domain init --preset=fintech        Initialize starter hyperseek-domain.json
   hseek domain add <entity> --anchors "fn"  Map business entity to code anchors
   hseek domain list                         View registered entities and anchors
+  hseek domain show <phrase> --markdown     Read rules and evidence for a story
+  hseek domain refs <file>                  Find affected business rules
+  hseek domain gaps                         Find missing or stale evidence
   hseek domain check                        Audit domain integrity and dead anchors
   hseek domain remove <entity>              Remove domain entity mapping
 
@@ -574,7 +596,9 @@ ranking and contiguous bi-gram phrase acceleration.
   Displays high-level workspace inventory, package boundaries, languages, and cross-repo dependencies.
 
 * hyperseek domain <subcommand>
-  Manages domain ontology (init, add, list, check, remove) for ubiquitous language mapping.
+  ${DOMAIN_GUIDANCE}
+  Use domain refs <file> and domain impact <file> for declared links, domain gaps for unknowns.
+  A matching symbol or unchanged review does not establish that a test passed.
   Maps business terminology and team jargon to canonical code anchors with deterministic affinity boost.
 
 * hyperseek stats

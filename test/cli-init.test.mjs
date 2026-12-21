@@ -93,3 +93,44 @@ test("CLI: init is idempotent and does not duplicate orientation on repeated run
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("business stories get the same lookup-first guidance in each generated agent surface", async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"hseek-guidance-"));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const buf=bufferIo();
+  await runCli(["init","--root",dir],buf.io);
+  const paths=["AGENTS.md",".cursor/rules/hyperseek.mdc",".github/copilot-instructions.md",
+    ".agents/skills/hseek-search/SKILL.md",".agents/agents/hyperseek-navigator.md"];
+  const read=file=>fs.readFileSync(path.join(dir,file),"utf8");
+  for(const file of paths) {
+    const body=read(file);
+    assert.match(body,/hseek domain show --agent/,file);
+    assert.match(body,/file and line separately/,file);
+  }
+  const doc=bufferIo();
+  await runCli(["agent"],doc.io);
+  assert.match(doc.out(),/hseek domain show --agent/);
+  const custom="Do not overwrite this hseek policy.\n";
+  fs.writeFileSync(path.join(dir,"AGENTS.md"),custom);
+  await runCli(["init","--root",dir],buf.io);
+  assert.equal(read("AGENTS.md"),custom);
+});
+
+test("init upgrades only unchanged generated guidance and leaves custom content intact",async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"hseek-upgrade-"));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const {DOMAIN_GUIDANCE}=await import("../src/templates.mjs");
+  const init=()=>runCli(["init","--root",dir],bufferIo().io);
+  await init();
+  const paths=["AGENTS.md",".cursor/rules/hyperseek.mdc",".github/copilot-instructions.md",
+    ".agents/skills/hseek-search/SKILL.md",".agents/agents/hyperseek-navigator.md"].map(f=>path.join(dir,f));
+  const read=f=>fs.readFileSync(f,"utf8");
+  const current=paths.map(read);
+  for(const file of paths) fs.writeFileSync(file,read(file).replace(DOMAIN_GUIDANCE+"\n\n",""));
+  await init();
+  assert.deepEqual(paths.map(read),current);
+  const custom=current[0].replace(DOMAIN_GUIDANCE+"\n\n","")+"\nAdditional team policy.\n";
+  fs.writeFileSync(paths[0],custom);
+  await init();
+  assert.equal(read(paths[0]),custom);
+});

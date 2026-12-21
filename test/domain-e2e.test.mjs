@@ -73,6 +73,58 @@ export class ThemeManager {
   }
 });
 
+test("end session boosts the anchor across filler words, word order and plurals", async (t) => {
+  const { dir, cleanup } = createTempWorkspace();
+  t.after(cleanup);
+  writeFixtureFile(dir, "auth.ts", "export function closeSession(sessions) {}");
+  writeFixtureFile(dir, "list.ts", "export function listSession(sessions) {}");
+  writeFixtureFile(dir, "hyperseek-domain.json", JSON.stringify({
+    domain: "auth",
+    entities: {
+      logout: { business_terms: ["end session"], code_anchors: ["closeSession"] },
+    },
+  }));
+  const engine = new HyperSeekEngine({ rootDir: dir });
+  engine.buildIndex();
+  const original = "how does a user log out and end their session";
+  for (const query of [
+    original,
+    "session end", "end the sessions", "end a session", "end an active session", "end session",
+  ]) {
+    const baseline = engine.search(query, { noDomain: true });
+    const results = engine.search(query);
+    assert.equal(baseline.length, 2, query);
+    for (const before of baseline) {
+      const hit = results.find(r => r.entry.file === before.entry.file);
+      const anchored = before.entry.file === "auth.ts";
+      assert.equal(hit.entry.domain_matches?.[0].multiplier, anchored ? 1.5 : undefined, query);
+      assert.ok(Math.abs(hit.score / before.score - (anchored ? 1.5 : 1)) < 1e-12, query);
+    }
+  }
+  assert.deepEqual(engine.domainOntology.matchEntities(["session"], "session"), []);
+  const lines = [];
+  await runCli(["search", original, "--root", dir, "--explain-ontology"], {
+    log: line => lines.push(line), error: assert.fail,
+  });
+  assert.match(lines.join("\n"), /Matched Query Terms: \["end session"\]/);
+  assert.match(lines.join("\n"), /boosted 1\.50x \(anchor: closeSession\)/);
+});
+
+test("log out requires both words and an exact term wins over reordered words", (t) => {
+  const { dir, cleanup } = createTempWorkspace();
+  t.after(cleanup);
+  writeFixtureFile(dir, "hyperseek-domain.json", JSON.stringify({
+    domain: "auth",
+    entities: {
+      user_session_logout: { business_terms: ["end session", "log out"] },
+    },
+  }));
+  const { domainOntology } = new HyperSeekEngine({ rootDir: dir });
+  assert.deepEqual(domainOntology.matchEntities(["log"], "log"), []);
+  const matches = domainOntology.matchEntities(["session", "end", "log"], "session end and log out");
+  assert.equal(matches[0].matchedTerm, "log out");
+});
+
 test("E2E TC-SYM-03 & TC-SYM-04: Python function symbol extracted and Markdown non-code symbol empty", () => {
   const { dir, cleanup } = createTempWorkspace("hseek-py-sym-");
   try {
@@ -356,6 +408,10 @@ export function useTheme() {
       await runCli(["search", "theme preference", "--no-domain", "--root", dir, "--json"]);
       const noDomainRes = JSON.parse(stdout.trim());
       assert.strictEqual(noDomainRes[0].domain_matches, undefined);
+
+      stdout = "";
+      await runCli(["search", "theme preference", "--no-domain", "--explain-ontology", "--root", dir]);
+      assert.doesNotMatch(stdout, /Domain Match: Entity|Affinity Boost|boosted/);
 
       // TC-PERM-05: Fallback Probe for team jargon
       stdout = "";

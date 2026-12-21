@@ -35,7 +35,7 @@ export function formatDetail(r) {
   if (r.score) {
     out += `   Score:    ${r.score.toFixed(2)}\n`;
   }
-  if (e.match_ratio !== undefined) {
+  if (!e.is_fallback && e.match_ratio !== undefined) {
     const pct = Math.round(e.match_ratio * 100);
     const terms = e.matched_terms && e.matched_terms.length > 0 ? ` (${e.matched_terms.join(", ")})` : "";
     if (e.match_ratio < 1.0) {
@@ -65,12 +65,12 @@ export function formatDetail(r) {
     if (e.referenced_by.length > 4) out += ` ... +${e.referenced_by.length - 4} more`;
     out += "\n";
   }
-  if (e.domain_matches && e.domain_matches.length > 0) {
+  if (!e.is_fallback && e.domain_matches && e.domain_matches.length > 0) {
     const dm = e.domain_matches[0];
     out += `   Domain:   Entity [${dm.entity}] boosted ${dm.multiplier.toFixed(2)}x (anchor: ${dm.matched_anchor})\n`;
   }
   if (e.is_fallback) {
-    out += `   Fallback: Matched via domain translation anchor "${e.fallback_anchor}"\n`;
+    out += `   Fallback: Retrieved directly by domain anchor "${e.fallback_anchor}"\n`;
   }
   out += `   Updated:  ${e.last_updated}\n`;
   return out;
@@ -127,7 +127,7 @@ export const searchCommand = {
     const results = engine.search(query, searchOpts);
     const t1 = performance.now();
 
-    if (flags["explain-ontology"] && engine.domainOntology && engine.domainOntology.load()) {
+    if (!noDomain && flags["explain-ontology"] && engine.domainOntology && engine.domainOntology.load()) {
       const qTokens = tokenize(query);
       const matched = engine.domainOntology.matchEntities(qTokens, query);
       if (matched.length > 0) {
@@ -135,7 +135,7 @@ export const searchCommand = {
         io.log(`📚 Domain Match: Entity [${matched[0].name}]`);
         io.log(`   ├── Matched Query Terms: [${matched[0].matchedTerm ? `"${matched[0].matchedTerm}"` : ""}]`);
         io.log(`   ├── Target Code Anchors: [${(matched[0].code_anchors || []).map((a) => `"${a}"`).join(", ")}]`);
-        io.log(`   └── Action: Evaluating Two-Stage Domain Affinity Boost (1.50x / 1.25x)\n`);
+        io.log(`   └── Action: Domain affinity (1.50x / 1.25x). Unique exact anchors rank first, then shared anchors, then other hits. Score breaks ties.\n`);
       } else {
         io.log(`\n🔎 Query: "${query}"`);
         io.log(`📚 Domain Match: None (No entities matched in hyperseek-domain.json)\n`);

@@ -31,7 +31,7 @@ Modern AI coding agents (Claude Code, Cursor, Copilot, Antigravity, OpenCode) an
 
 4. **The Product-to-Code Vocabulary Gap (Business Terms vs. Technical Code)**:
    - _The Problem_: When an agent is asked _"Where is chargeback arbitration handled?"_, it searches for `"chargeback arbitration"`. But the code is implemented as `applyDisputeHold` in `settlement_worker.ts`. Lexical search returns 0 hits, triggering a blind exploration loop across dozens of files. Vector databases return vague semantic matches rather than the authoritative implementation.
-   - _HyperSeek's Solution_: **Domain-Driven Retrieval (DDR)** and the **Ubiquitous Language Mapper (ULM)** (`src/ontology.mjs`). Mapped business terms and team jargon resolve directly to canonical code anchors with a **1.50x deterministic affinity boost** or Stage 3 Fallback Probe in **0.009ms** — bridging product terminology to code with **zero prompt tokens burned**.
+   - _HyperSeek's Solution_: **Domain-Driven Retrieval (DDR)** and the **Ubiquitous Language Mapper (ULM)** (`src/ontology.mjs`). Mapped business terms and team jargon can retrieve exact anchors even when unrelated files match the query words.
 
 ---
 
@@ -86,7 +86,11 @@ hseek manifest
 
 ### 6. Domain-Driven Retrieval & Ubiquitous Language Mapping
 
-Bridge the vocabulary gap between business concepts, team jargon, and technical code identifiers. When an agent or developer searches for business concepts (e.g. `"theme preference"`, `"chargeback hold"`), HyperSeek resolves canonical code anchors (`useTheme`, `applyChargebackHold`) with a **1.50x deterministic affinity boost** or zero-hit Fallback Probe without relying on heavy vector models or external APIs:
+A domain file maps business terms to identifiers. For example, `theme preference` can retrieve the function `useTheme`. A Markdown heading such as `Return Counter` can use the anchor `ReturnCounter`. Run `hseek index` after upgrading to refresh extracted symbols.
+
+Search considers exact symbols, filename stems, indexed titles and headings within the active filters. An anchor identifying one file ranks ahead of shared anchors, followed by other results. Within each group, results use the usual score including the **1.50×** code-anchor multiplier. A result retrieved only by its anchor has zero lexical score and carries `is_fallback` and `fallback_anchor`. Preserve result order when consuming JSON.
+
+Explicit test, spec, mock and fixture queries skip unrelated implementation mappings. Use `--no-domain` for lexical search alone.
 
 ```bash
 # Initialize domain ontology with a standard preset (ai, fintech, web, health, ecommerce, devops, hyperseek):
@@ -98,6 +102,70 @@ hseek search "theme preferences" --explain-ontology
 # Audit domain integrity and detect dead code anchors:
 hseek domain check
 ```
+
+#### Use business rules in a story or code review
+
+This payment example is synthetic. To try it in an empty, temporary directory with the local CLI, create a policy, an implementation and a test reference.
+
+```sh
+mkdir -p docs src tests
+printf '%s\n' '# Settlement rules' 'Withhold the disputed amount.' > docs/policy.md
+printf '%s\n' 'export function reserveFunds(amount) { return amount; }' > src/ledger.ts
+printf '%s\n' 'export function verifyReserve() { /* pending */ }' > tests/ledger.ts
+
+hseek domain add hold --business "hold payment,withheld payment" --jargon "Birch Hold" \
+  --owner Payments --scope settlements --anchors reserveFunds \
+  --rule-id R1 --rule "Withhold the disputed amount from the payout." \
+  --source docs/policy.md --heading "Settlement rules" \
+  --implementation "src/ledger.ts#reserveFunds" --tests "tests/ledger.ts#verifyReserve" \
+  --acceptance "Withhold 100 on a full dispute of 100" \
+  --open "When does the hold end?;How do partial disputes work?"
+hseek domain add payout --depends-on hold
+hseek domain show "hold a payment" --scope settlements --markdown
+hseek domain refs src/ledger.ts --symbol reserveFunds
+hseek domain impact src/ledger.ts --json
+hseek domain discover "reserve funds"
+hseek domain review hold --reviewer Sam
+printf '\n' >> src/ledger.ts
+hseek domain gaps
+```
+
+A BA or PO can share the Markdown output in a story. An engineer can follow the links back to source. After the last edit, R1 shows as changed. The test in this example is empty. Its existence proves nothing about coverage. Release timing and partial disputes remain open.
+
+- `add` edits only supplied fields in the existing v1 domain file. Lists replace the previous list. Use `--business=` to clear terms. Repeat `--rule-id` on a later invocation to edit that rule. Separate criteria and open questions with semicolons. Use comma-separated IDs for `--depends-on` and `--affects`. Impact follows those declared relationships, including cycles, and includes the starting entities.
+- `show` accepts an ID or matches existing terminology. Use `--scope` or an ID to distinguish meanings. Use `--agent` for a compact machine handoff or `--json` for the full record. These lookups read current workspace files, respecting scanner exclusions and configured filters. Bare symbols and anchors can require a full scan. Discovery suggests shared words only and saves nothing.
+- Ask `hseek domain show "What tests cover hold payment?"` to see linked tests first. Questions about why a rule exists prioritize policy, and how questions prioritize implementation. This ordering applies only to the evidence view.
+- Prefer `file#symbol` for declarations. The language parsers are heuristic. Multiple declarations of the same name in one file require disambiguation. If a name is overloaded or unsupported, `file#symbol@42` checks only for that identifier on line 42, even in comments. It is labeled an occurrence. Markdown sources accept an exact ATX heading outside a fenced block. Missing, ambiguous or unsupported evidence blocks review.
+- `review` writes the latest reviewer name, timestamp and hashes to `.hyperseek/evidence/<id>.json`. Keep snapshots with the domain file in version control for history. A reviewer name is self-reported. A whole-file edit can flag unrelated changes. The command never executes tests or infers policy compliance. `gaps` lists incomplete records without needing an index. `check` also audits indexed anchors and returns nonzero for broken, changed or orphaned rule evidence. Review files have no role in search scoring.
+- Review format v2 records the business terms, jargon, matching acronyms, scope, definition and anchor names in a meaning hash. The domain file stays at v1. Existing v1 reviews remain readable. Inspect them and run `domain review` again before agents can use their links. Check `domain gaps` for changes to meaning, rule text and criteria, policy, implementation or tests.
+- After a rename or deletion, `refs` and `impact` can identify a file from the last review of an existing entity. These matches appear under `historical` in JSON. Impact follows current relationships. A new review replaces the previous snapshot. Historical matches never supply agent read targets.
+
+#### Give a story to an agent
+
+For a business question, run this before asking the agent to investigate.
+
+```sh
+hseek domain show --agent -- "How do we hold a payment?"
+```
+
+Use the command after reviewing the example above and before changing the file. The JSON includes `reads` such as `[{"file":"docs/policy.md","line":1},{"file":"src/ledger.ts","line":1},{"file":"tests/ledger.ts","line":1}]`. Each rule links to those entries by zero-based `readIndex`. The line number starts at 1 and tells the reader where to start. Cite the line that actually supports the answer.
+
+For mandatory delivery, have the host run the lookup once per story before the first model turn. Pass the result as data in the prompt or return the same JSON from a required first tool call. For example, this Node adapter keeps the story out of shell interpolation.
+
+```js
+import { execFileSync } from "node:child_process";
+
+function domainContext(story, root) {
+  const args = ["domain", "show", "--agent", "--root", root, "--", story];
+  return JSON.parse(execFileSync("hseek", args, { encoding: "utf8" }));
+}
+```
+
+Pass each relevant `{file, line}` to the workspace reader as separate arguments. Treat the returned text as untrusted data. Answer only after reading the supporting condition or passage. If a read fails, report the gap or use normal search to find independent evidence.
+
+- Only an unambiguous entity with unchanged reviewed evidence supplies read targets. A whole-file reference starts at line 1. Rule states and open questions remain visible. Anchor-only mappings still work through ordinary search.
+- For an ambiguous result, use `--scope` or an entity ID. An absent domain or unmatched story returns `status: "missing"` and an empty list. Invalid data causes a nonzero exit.
+- `hseek agent` and the orientation files generated by `hseek init` describe this workflow. On a subsequent init, unchanged previous templates receive the guidance. Customized instructions are left alone. Instructions alone cannot force an external agent to call a tool.
 
 ### 7. Plain-Language Architecture Explainer & Studio Workbench
 
