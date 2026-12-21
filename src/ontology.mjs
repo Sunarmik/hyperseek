@@ -603,7 +603,7 @@ function termWords(text) {
   return splitIdentifier(text).map(word => word.toLowerCase());
 }
 
-function hasTestIntent(word) {
+export function hasTestIntent(word) {
   return TEST_INTENT.test(word);
 }
 
@@ -818,6 +818,12 @@ export class DomainOntology {
    * Prefer exact business terms, then require all their non-filler words.
    */
   matchEntities(queryTokens, rawQuery) {
+    return this.resolveEntities(queryTokens, rawQuery, { forSearch: true });
+  }
+
+  // Knowledge lookup recognizes the concept before choosing which evidence
+  // to present. Only ranking excludes implementation mappings on test queries.
+  resolveEntities(queryTokens, rawQuery, { forSearch = false } = {}) {
     if (!this.load()) return [];
     if ((!queryTokens || queryTokens.length === 0) && !rawQuery) return [];
 
@@ -829,14 +835,14 @@ export class DomainOntology {
     const wantsTests = inputTokens.some(hasTestIntent) || rawWords.some(hasTestIntent);
     // Only expand identifiers for explicit test intent. Reintroducing stop words
     // inside ordinary identifiers would activate previously unrelated mappings.
-    const parts = wantsTests ? termWords(raw.replace(/[^\p{L}\p{N}]+/gu, " ")) : rawWords;
+    const parts = (wantsTests || !forSearch) ? termWords(raw.replace(/[^\p{L}\p{N}]+/gu, " ")) : rawWords;
     const query = {
       lower,
       normalized: ` ${lower.replace(/[-_]/g, " ")} `,
       phrase: ` ${parts.join(" ")} `,
       tokens,
       words: new Set([...tokens, ...parts].map(singularWord)),
-      wantsTests,
+      wantsTests: forSearch && wantsTests,
       expansions: [],
     };
     for (const [acr, exp] of Object.entries(this.acronyms || {})) {

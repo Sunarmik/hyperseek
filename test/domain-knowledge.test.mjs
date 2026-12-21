@@ -336,3 +336,25 @@ test("agent records keep repeated links and spaces safe across multiline stories
   assert.deepEqual(result.rules.map(r=>r.links[0].readIndex),[0,0]);
   assert.equal(cli("show","reserve","--agent","--markdown").status,1);
 });
+
+test("knowledge lookup preserves business meaning and prioritizes evidence by intent", t => {
+  const {ok,json} = setup(t);
+  ok("add","reserve","--business","hold payment","--jargon","Birch Hold",
+    "--rule-id","rule","--rule","Reserve funds","--source","docs/policy.md",
+    "--implementation","reserveFunds","--tests","verifyReserve");
+  ok("review","reserve","--reviewer","Sam");
+  for (const [story,file] of [
+    ["What tests cover hold payment?", "tests/ledger.ts"],
+    ["Birch Hold specs","tests/ledger.ts"],
+    ["How do we hold a payment?", "src/ledger.ts"],
+    ["Why do we hold a payment?", "docs/policy.md"],
+  ]) {
+    const view = json("show",story);
+    assert.equal(view.status,"found",story);
+    assert.equal(view.entities[0].rules[0].state,"unchanged");
+    assert.equal(view.entities[0].rules[0].evidence[0].hits[0].file,file);
+    const packet = json("show","--agent",story);
+    assert.equal(packet.reads[0].file,file);
+    assert.equal(packet.reads.length,3);
+  }
+});

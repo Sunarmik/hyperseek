@@ -1,5 +1,6 @@
 import { evidenceResolver } from "../domain-evidence.mjs";
 import { relativeFile, text } from "../domain-schema.mjs";
+import { hasTestIntent } from "../ontology.mjs";
 import { tokenize } from "../tokenizer.mjs";
 
 export const fields = [
@@ -105,6 +106,19 @@ export function gaps(items) {
   return issues;
 }
 
+// Presentation order must never affect the stored review or search scores.
+function prioritizeEvidence(item, tokens) {
+  const first = tokens.some(hasTestIntent) ? "test"
+    : tokens.some(t => ["why", "policy", "policies"].includes(t)) ? "policy"
+    : tokens.some(t => ["how", "implementation", "code"].includes(t)) ? "implementation" : null;
+  if (first) {
+    for (const rule of item.rules) {
+      rule.evidence.sort((a, b) => Number(b.role === first) - Number(a.role === first));
+    }
+  }
+  return item;
+}
+
 export function lookup(domain, sub, target, flags) {
   const resolver = evidenceResolver(domain.workspaceDir, domain, { discovery: sub === "discover" });
   const keys = Object.keys(domain.entities);
@@ -118,13 +132,14 @@ export function lookup(domain, sub, target, flags) {
     return { entities: [resolver.review(key, flags.reviewer)] };
   }
   if (sub === "show") {
+    const words = tokenize(query, new Set());
     const candidates =
       keys.includes(key) && (!flags.scope || domain.entities[key].scope === flags.scope)
         ? [{ name: key, matchedTerm: key }]
-        : domain.matchEntities(tokenize(query), query);
+        : domain.resolveEntities(tokenize(query), query);
     const entities = candidates
       .filter((m) => !flags.scope || domain.entities[m.name].scope === flags.scope)
-      .map((m) => ({ ...resolver.describe(m.name), matchedTerm: m.matchedTerm }));
+      .map((m) => ({ ...prioritizeEvidence(resolver.describe(m.name), words), matchedTerm: m.matchedTerm }));
     return { status: entities.length > 1 ? "ambiguous" : entities.length ? "found" : "missing", entities };
   }
   const items = keys.map(resolver.describe);
